@@ -78,6 +78,10 @@ nonisolated struct AppState: Codable, Equatable, Sendable {
     var hasKeyed = false
     var hasListened = false
     var bluetoothNoticeShown = false
+    /// Correct answers per day; the streak is read from it.
+    var days = DayLog()
+    /// The reminder offer has been answered, either way, and is never shown again.
+    var reminderAsked = false
 
     init() {}
 
@@ -94,9 +98,12 @@ nonisolated struct AppState: Codable, Equatable, Sendable {
         hasKeyed = try c.decodeIfPresent(Bool.self, forKey: .hasKeyed) ?? hasKeyed
         hasListened = try c.decodeIfPresent(Bool.self, forKey: .hasListened) ?? hasListened
         bluetoothNoticeShown = try c.decodeIfPresent(Bool.self, forKey: .bluetoothNoticeShown) ?? bluetoothNoticeShown
+        // A day log this build cannot read costs the streak, never the learner's progress.
+        days = (try? c.decodeIfPresent(DayLog.self, forKey: .days)) ?? days
+        reminderAsked = try c.decodeIfPresent(Bool.self, forKey: .reminderAsked) ?? reminderAsked
     }
 
     private enum CodingKeys: String, CodingKey {
-        case progress, settings, estimator, guided, nudges, hasKeyed, hasListened, bluetoothNoticeShown
+        case progress, settings, estimator, guided, nudges, hasKeyed, hasListened, bluetoothNoticeShown, days, reminderAsked
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import MorseCore
 import Observation
 import os
@@ -12,6 +13,10 @@ final class AppModel {
     var state: AppState
     let store: any StateStore
     let launch: LaunchConfiguration
+    /// The wall clock, or a pretend one under `--now` and in tests.
+    let clock: WallClock
+    /// The day the learner is in, on the device's own calendar.
+    private(set) var today: DayKey
     /// The real engine, or the silent one under `--silent-audio`.
     let tone: any Tone
     let haptics = Haptics()
@@ -26,9 +31,12 @@ final class AppModel {
 
     private let logger = Logger(subsystem: LampLog.subsystem, category: "model")
 
-    init(store: any StateStore, launch: LaunchConfiguration) {
+    init(store: any StateStore, launch: LaunchConfiguration, clock: WallClock? = nil) {
         self.store = store
         self.launch = launch
+        let clock = clock ?? launch.now.map { WallClock.running(from: $0, timeZone: .current) } ?? .system
+        self.clock = clock
+        today = clock.today()
         let lamp = self.lamp
         tone = launch.silentAudio ? SilentTone(lamp: lamp) : ToneEngine(lamp: lamp, pitchHz: Settings().pitchHz)
         if let seed = launch.rngSeed {

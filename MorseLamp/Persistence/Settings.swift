@@ -36,6 +36,12 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
     var showsCodes = false
     /// How quickly new characters unlock.
     var pace = UnlockPace.standard
+    /// Correct answers that make a day count.
+    var dailyGoal = DailyGoal.standard
+    /// The learner wants a reminder. Whether iOS allows one is asked each time, never stored.
+    var reminderOn = false
+    /// Minutes after local midnight; 19:00 by default.
+    var reminderMinutes = 19 * 60
 
     init() {}
 
@@ -51,10 +57,13 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
         showsCodes = try c.decodeIfPresent(Bool.self, forKey: .showsCodes) ?? showsCodes
         // An unknown value from a newer build falls back instead of failing the whole file.
         pace = (try? c.decodeIfPresent(UnlockPace.self, forKey: .pace)) ?? pace
+        dailyGoal = (try? c.decodeIfPresent(DailyGoal.self, forKey: .dailyGoal)) ?? dailyGoal
+        reminderOn = try c.decodeIfPresent(Bool.self, forKey: .reminderOn) ?? reminderOn
+        reminderMinutes = min(1439, max(0, try c.decodeIfPresent(Int.self, forKey: .reminderMinutes) ?? reminderMinutes))
     }
 
     private enum CodingKeys: String, CodingKey {
-        case strictTiming, answerMode, wpm, pitchHz, haptics, theme, pace
+        case strictTiming, answerMode, wpm, pitchHz, haptics, theme, pace, dailyGoal, reminderOn, reminderMinutes
         /// The switch once governed locked letters only; the key stays so saved files still apply.
         case showsCodes = "codesOnLocked"
     }

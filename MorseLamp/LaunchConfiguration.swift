@@ -15,6 +15,8 @@ nonisolated struct LaunchConfiguration: Equatable {
     var screen: String? = nil
     /// Force the first drill prompt.
     var firstTarget: Character? = nil
+    /// Pretend the wall clock read this when the app launched; it keeps running from there.
+    var now: Date? = nil
 }
 
 nonisolated extension LaunchConfiguration {
@@ -30,9 +32,20 @@ nonisolated extension LaunchConfiguration {
             case "--rng-seed": rngSeed = iterator.next().flatMap { UInt64($0) }
             case "--screen": screen = iterator.next()
             case "--first-target": firstTarget = iterator.next().flatMap { $0.count == 1 ? $0.first : nil }
+            case "--now": now = iterator.next().flatMap(Self.localTime)
             default: continue
             }
         }
+    }
+
+    /// `2026-11-24T18:59:30`, read in the device's own time zone.
+    private static func localTime(_ text: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return formatter.date(from: text)
     }
 
     static let fixtures: [String: @Sendable () -> AppState] = [

@@ -92,4 +92,41 @@ struct StateStoreTests {
         let c = LaunchConfiguration(arguments: ["MorseLamp", "--fixture", "tenUnlocked", "--rng-seed", "42", "--silent-audio"])
         #expect(c == LaunchConfiguration(resetState: false, fixture: "tenUnlocked", rngSeed: 42, silentAudio: true))
     }
+
+    @Test func olderFileLoadsWithAnEmptyDayLog() throws {
+        let json = Data(#"{"settings":{"wpm":22},"hasKeyed":true}"#.utf8)
+        let state = try JSONDecoder().decode(AppState.self, from: json)
+        #expect(state.days == DayLog())
+        #expect(state.settings.dailyGoal == .standard)
+        #expect(state.settings.reminderOn == false)
+        #expect(state.settings.reminderMinutes == 1140)
+        #expect(state.reminderAsked == false)
+    }
+
+    @Test func unreadableDayLogKeepsProgress() throws {
+        let json = Data(#"{"days":7,"settings":{"wpm":22,"dailyGoal":45},"hasKeyed":true}"#.utf8)
+        let state = try JSONDecoder().decode(AppState.self, from: json)
+        #expect(state.days == DayLog())
+        #expect(state.settings.wpm == 22)
+        #expect(state.settings.dailyGoal == .standard)
+        #expect(state.hasKeyed)
+    }
+
+    @Test func reminderMinutesAreClamped() throws {
+        let high = Data(#"{"settings":{"reminderMinutes":5000}}"#.utf8)
+        #expect(try JSONDecoder().decode(AppState.self, from: high).settings.reminderMinutes == 1439)
+        let low = Data(#"{"settings":{"reminderMinutes":-3}}"#.utf8)
+        #expect(try JSONDecoder().decode(AppState.self, from: low).settings.reminderMinutes == 0)
+    }
+
+    @Test func dayLogAndGoalSurviveASave() throws {
+        var state = AppState()
+        state.days.add(on: DayKey("2026-11-24")!, goal: 30)
+        state.settings.dailyGoal = .long
+        state.settings.reminderOn = true
+        state.settings.reminderMinutes = 480
+        state.reminderAsked = true
+        let data = try JSONEncoder().encode(state)
+        #expect(try JSONDecoder().decode(AppState.self, from: data) == state)
+    }
 }
