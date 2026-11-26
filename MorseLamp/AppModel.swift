@@ -133,6 +133,8 @@ final class AppModel {
 
     /// Asks iOS where notifications stand and replaces the scheduled reminders with a fresh plan.
     func syncReminders(touchingActivity: Bool? = nil) async {
+        // A sync can get its turn just after midnight, before anything else has noticed the day.
+        refreshDay()
         let authorization = await reminders.authorization()
         reminderAuthorization = authorization
         // On, but iOS was never answered and no prompt is up: the app was closed mid-prompt.

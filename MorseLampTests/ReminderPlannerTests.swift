@@ -169,14 +169,21 @@ struct ReminderPlannerTests {
         ))
     }
 
-    /// iOS ends a Live Activity eight hours after it starts, so it is stale no later than that.
-    @Test func staleNoLaterThanEightHours() {
-        let noon = activity(log(todayCount: 12), now: "2026-11-24T08:00:00Z", minutes: 720)
-        #expect(noon?.start == at("2026-11-24T10:00:00Z"))
-        #expect(noon?.staleDate == at("2026-11-24T18:00:00Z"))
-        #expect(noon?.midnight == at("2026-11-24T22:00:00Z"))
-        // Started by opening the app at 13:00: eight hours from then.
-        #expect(activity(log(todayCount: 12), now: "2026-11-24T11:00:00Z", minutes: 720)?.staleDate == at("2026-11-24T19:00:00Z"))
+    /// The card says "Day over" once it is stale, so it must not be stale before midnight: with
+    /// a morning reminder iOS ends the activity in the afternoon, and it should still count down.
+    @Test func staleOnlyAtMidnight() {
+        let morning = activity(log(todayCount: 12), now: "2026-11-24T04:00:00Z", minutes: 480)
+        #expect(morning?.start == at("2026-11-24T06:00:00Z"))
+        #expect(morning?.staleDate == at("2026-11-24T22:00:00Z"))
+        #expect(activity(log(todayCount: 12), now: "2026-11-24T11:00:00Z", minutes: 720)?.staleDate == at("2026-11-24T22:00:00Z"))
+    }
+
+    /// The model's day can lag the clock for a moment after midnight. A start in the past would
+    /// alert at once or be refused, so it becomes "now".
+    @Test func aStartInThePastBecomesNow() {
+        let plan = activity(log(todayCount: 12), now: "2026-11-24T22:00:30Z")
+        #expect(plan?.day == today)
+        #expect(plan?.start == nil)
     }
 
     @Test func noActivityWhenDisabledOrOff() {

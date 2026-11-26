@@ -21,6 +21,7 @@ struct DailyGoalLiveActivity: Widget {
                         .monospacedDigit()
                         .foregroundStyle(palette.fg)
                         .padding(.leading, 4)
+                        .accessibilityLabel(GoalActivityCopy.spoken(status))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if status.streak > 0 {
@@ -33,31 +34,33 @@ struct DailyGoalLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 10) {
                         GoalBar(fraction: status.fraction, palette: palette)
+                            .accessibilityHidden(true)
                         TimeLeft(midnight: midnight, isOver: isOver, palette: palette)
                     }
                     .padding(.horizontal, 4)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(DailyCopy.spokenWithStreak(status))
                 }
             } compactLeading: {
                 Text(DailyCopy.count(status))
-                    .font(LampFont.body(15, relativeTo: .subheadline))
+                    .font(.custom(LampFont.names.medium, fixedSize: 15))
                     .monospacedDigit()
                     .foregroundStyle(palette.accentText)
-                    .accessibilityLabel(DailyCopy.spokenWithStreak(status))
+                    .accessibilityLabel(GoalActivityCopy.spoken(status))
             } compactTrailing: {
                 if isOver {
                     Text(GoalActivityCopy.dayOverShort)
-                        .font(LampFont.body(15, relativeTo: .subheadline))
+                        .font(.custom(LampFont.names.medium, fixedSize: 15))
                         .foregroundStyle(palette.fgDim)
                 } else {
                     // A timer text takes all the width it is offered, which would stretch the island.
-                    Text(timerInterval: Date.now...midnight, countsDown: true)
-                        .font(LampFont.body(15, relativeTo: .subheadline))
+                    Text(timerInterval: min(.now, midnight)...midnight, countsDown: true)
+                        // The island has no room to grow: a fixed size, and wide enough for "10:59:59".
+                        .font(.custom(LampFont.names.medium, fixedSize: 15))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
+                        .minimumScaleFactor(0.8)
+                        .lineLimit(1)
                         .foregroundStyle(palette.fgDim)
-                        .frame(width: 58)
+                        .frame(width: 64)
                 }
             } minimal: {
                 Circle()
@@ -70,18 +73,11 @@ struct DailyGoalLiveActivity: Widget {
                     }
                     .padding(3)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(DailyCopy.spokenWithStreak(status))
+                    .accessibilityLabel(GoalActivityCopy.spoken(status))
             }
             .keylineTint(palette.accent)
         }
     }
-}
-
-/// The words only the activity uses.
-nonisolated enum GoalActivityCopy {
-    static let dayOver = "Day over"
-    static let dayOverShort = "Over"
-    static let leftToday = "left today"
 }
 
 extension DailyGoalAttributes.ContentState {
@@ -101,6 +97,7 @@ private struct LockScreenGoal: View {
     var body: some View {
         let palette = Palette.resolve(colorScheme)
         VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(DailyCopy.count(status))
                     .font(LampFont.title(22))
@@ -115,13 +112,17 @@ private struct LockScreenGoal: View {
                 }
             }
             GoalBar(fraction: status.fraction, palette: palette)
+            }
+            // One element for the count, bar and streak; the time left stays its own, so VoiceOver reads it.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(GoalActivityCopy.spoken(status))
             TimeLeft(midnight: midnight, isOver: isStale || midnight <= .now, palette: palette)
         }
         .padding(16)
+        // The card has a fixed height; the app's own cap keeps large text inside it.
+        .lampDynamicTypeCap()
         .activityBackgroundTint(palette.bg)
         .activitySystemActionForegroundColor(palette.fg)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(DailyCopy.spokenWithStreak(status))
     }
 }
 
@@ -156,7 +157,7 @@ private struct TimeLeft: View {
             if isOver {
                 Text(GoalActivityCopy.dayOver)
             } else {
-                Text("\(Text(timerInterval: Date.now...midnight, countsDown: true)) \(GoalActivityCopy.leftToday)")
+                Text("\(Text(timerInterval: min(.now, midnight)...midnight, countsDown: true)) \(GoalActivityCopy.leftToday)")
                     .monospacedDigit()
             }
         }

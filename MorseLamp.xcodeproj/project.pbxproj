@@ -706,6 +706,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = N3Q2P5QY22;
+				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MorseLampWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Morse Lamp";
@@ -739,6 +740,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = N3Q2P5QY22;
+				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MorseLampWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Morse Lamp";

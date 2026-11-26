@@ -9,8 +9,7 @@ nonisolated struct ActivityPlan: Equatable, Sendable {
     let day: DayKey
     /// When it appears on the Lock Screen. Nil means now.
     let start: Date?
-    /// When iOS should mark it out of date: the end of the day, or eight hours after it starts,
-    /// which is as long as iOS lets a Live Activity live.
+    /// When iOS should mark it out of date: the end of the day.
     let staleDate: Date
     /// The end of `day`, where the countdown runs to.
     let midnight: Date
@@ -37,10 +36,72 @@ nonisolated struct NullGoalActivity: GoalActivity {
     func update(_ state: DailyGoalAttributes.ContentState) async {}
 }
 
+/// One of the app's activities as iOS lists it, reduced to what the decision needs.
+nonisolated struct LiveGoalActivity: Equatable, Sendable {
+    enum Phase: Sendable {
+        /// Scheduled, not on the Lock Screen yet.
+        case pending
+        /// On the Lock Screen, current or stale.
+        case showing
+        /// Ended by iOS or by the app; its card can stay up for hours.
+        case ended
+        /// Swiped away by the learner.
+        case dismissed
+    }
+
+    let id: String
+    /// The day it counts for, as `DayKey` text.
+    let day: String
+    let phase: Phase
+}
+
+/// What to do with the activities on the phone to make them match a plan. Pure, so every case
+/// can be tested without ActivityKit.
+nonisolated struct ActivityDecision: Equatable, Sendable {
+    enum Step: Equatable, Sendable {
+        /// Touch nothing more. `covered` says an activity stands for the plan's day.
+        case leave(covered: Bool)
+        /// Give the activity already on the Lock Screen the new content.
+        case update(String)
+        /// Request a new activity and, only once that has worked, end the ones it replaces.
+        case request(replacing: [String])
+    }
+
+    /// Ended whatever else happens.
+    let endNow: [String]
+    let step: Step
+
+    /// `unchanged` is true when the plan equals the last one this process put on the phone.
+    static func decide(live: [LiveGoalActivity], plan: ActivityPlan?, enabled: Bool, unchanged: Bool) -> ActivityDecision {
+        let inPlay = live.filter { $0.phase == .pending || $0.phase == .showing }
+        // A card iOS has ended shows a frozen count: it always goes.
+        let finished = live.filter { $0.phase == .ended }.map(\.id)
+        guard let plan, enabled else {
+            return ActivityDecision(endNow: finished + inPlay.map(\.id), step: .leave(covered: false))
+        }
+        let day = plan.day.description
+        let otherDays = inPlay.filter { $0.day != day }.map(\.id)
+        let pending = inPlay.filter { $0.day == day && $0.phase == .pending }.map(\.id)
+        if let showing = inPlay.first(where: { $0.day == day && $0.phase == .showing }) {
+            let spare = inPlay.filter { $0.day == day && $0.id != showing.id }.map(\.id)
+            return ActivityDecision(endNow: finished + otherDays + spare, step: .update(showing.id))
+        }
+        // The learner swiped today's away. It has had its say; it does not come back on every launch.
+        if live.contains(where: { $0.day == day && $0.phase == .dismissed }), plan.start == nil {
+            return ActivityDecision(endNow: finished + otherDays + pending, step: .leave(covered: true))
+        }
+        if pending.count == 1, unchanged {
+            return ActivityDecision(endNow: finished + otherDays, step: .leave(covered: true))
+        }
+        return ActivityDecision(endNow: finished + otherDays, step: .request(replacing: pending))
+    }
+}
+
 /// ActivityKit, scheduled on the device with no push token. What was found by trying it:
 /// a scheduled activity is listed as pending and ending it cancels it; a second request leaves
 /// two; updating a pending activity does not change what it will show. So a pending activity
-/// whose content has changed is ended and requested again.
+/// whose content has changed is replaced: the new one is requested first and the old one ended
+/// only when that worked, because a request made as the app leaves the screen can be refused.
 ///
 /// The methods are `@concurrent` because an `Activity` is not sendable: they must run where
 /// ActivityKit's own calls run, not on the caller's actor.
@@ -53,38 +114,44 @@ nonisolated struct SystemGoalActivity: GoalActivity {
 
     @concurrent
     func apply(_ plan: ActivityPlan?) async -> Bool {
-        let existing = Activity<DailyGoalAttributes>.activities.filter { $0.activityState != .ended && $0.activityState != .dismissed }
-        guard let plan, isEnabled else {
-            await end(existing)
+        let activities = Activity<DailyGoalAttributes>.activities
+        let live = activities.map { LiveGoalActivity(id: $0.id, day: $0.attributes.day, phase: Self.phase($0.activityState)) }
+        let decision = ActivityDecision.decide(
+            live: live, plan: plan, enabled: isEnabled, unchanged: plan != nil && Self.lastApplied.withLock { $0 } == plan
+        )
+        await end(decision.endNow, among: activities)
+        guard let plan else {
             Self.lastApplied.withLock { $0 = nil }
             return false
         }
         let content = ActivityContent(state: plan.state, staleDate: plan.staleDate)
-        let sameDay = existing.filter { $0.attributes.day == plan.day.description }
-        await end(existing.filter { $0.attributes.day != plan.day.description })
-        // Already on the Lock Screen: a new count is an update, not a new activity with a new alert.
-        if let showing = sameDay.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
-            await end(sameDay.filter { $0.id != showing.id })
-            await showing.update(content)
-            Self.lastApplied.withLock { $0 = plan }
-            return true
-        }
-        if sameDay.count == 1, Self.lastApplied.withLock({ $0 }) == plan { return true }
-        await end(sameDay)
-        do {
-            let attributes = DailyGoalAttributes(day: plan.day.description, midnight: plan.midnight)
-            if let start = plan.start {
-                let alert = AlertConfiguration(title: "\(ReminderCopy.title)", body: "\(plan.alertBody)", sound: .default)
-                _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard, alertConfiguration: alert, start: start)
-            } else {
-                _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+        switch decision.step {
+        case .leave(let covered):
+            if !covered { Self.lastApplied.withLock { $0 = nil } }
+            return covered
+        case .update(let id):
+            for activity in activities where activity.id == id {
+                await activity.update(content)
             }
             Self.lastApplied.withLock { $0 = plan }
             return true
-        } catch {
-            logger.error("Live Activity request failed: \(error, privacy: .public)")
-            Self.lastApplied.withLock { $0 = nil }
-            return false
+        case .request(let replacing):
+            do {
+                let attributes = DailyGoalAttributes(day: plan.day.description, midnight: plan.midnight)
+                if let start = plan.start {
+                    let alert = AlertConfiguration(title: "\(ReminderCopy.title)", body: "\(plan.alertBody)", sound: .default)
+                    _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard, alertConfiguration: alert, start: start)
+                } else {
+                    _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+                }
+                await end(replacing, among: activities)
+                Self.lastApplied.withLock { $0 = plan }
+                return true
+            } catch {
+                logger.error("Live Activity request failed: \(error, privacy: .public)")
+                // What was there before still stands for the day, with an older count.
+                return !replacing.isEmpty
+            }
         }
     }
 
@@ -96,9 +163,19 @@ nonisolated struct SystemGoalActivity: GoalActivity {
     }
 
     @concurrent
-    private func end(_ activities: [Activity<DailyGoalAttributes>]) async {
-        for activity in activities {
+    private func end(_ ids: [String], among activities: [Activity<DailyGoalAttributes>]) async {
+        for activity in activities where ids.contains(activity.id) {
             await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
+    private static func phase(_ state: ActivityState) -> LiveGoalActivity.Phase {
+        switch state {
+        case .pending: .pending
+        case .active, .stale: .showing
+        case .dismissed: .dismissed
+        case .ended: .ended
+        @unknown default: .ended
         }
     }
 }

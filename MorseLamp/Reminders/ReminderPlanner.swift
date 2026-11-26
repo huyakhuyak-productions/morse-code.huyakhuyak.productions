@@ -53,9 +53,6 @@ nonisolated enum ReminderPlanner {
         }
     }
 
-    /// A Live Activity lives this long after it starts, and no longer.
-    static let activityLifetime: TimeInterval = 8 * 3600
-
     /// The Live Activity to show, or nil for none. Before the reminder time on an open day it is
     /// scheduled for that time; after it, it starts at once; on a finished day it is scheduled
     /// for tomorrow with an empty count.
@@ -77,13 +74,17 @@ nonisolated enum ReminderPlanner {
             alertBody = ReminderCopy.later(goal: goal, streakIfMet: streak + 1)
         } else {
             day = today
-            start = clock.minutesIntoDay() < settings.reminderMinutes ? clock.date(day, minutes: settings.reminderMinutes) : nil
+            // Compared as instants, not as minutes of the day: the model's day can lag the clock
+            // for a moment after midnight, and a start in the past would alert at once.
+            let scheduled = clock.date(day, minutes: settings.reminderMinutes)
+            start = scheduled > clock.now() ? scheduled : nil
             let count = log.count(on: today)
             state = .init(count: count, goal: goal, streak: streak)
             alertBody = ReminderCopy.today(remaining: max(1, goal - count))
         }
         let midnight = clock.date(day.advanced(by: 1), minutes: 0)
-        let staleDate = min(midnight, (start ?? clock.now()).addingTimeInterval(activityLifetime))
-        return ActivityPlan(day: day, start: start, staleDate: staleDate, midnight: midnight, state: state, alertBody: alertBody)
+        // Stale only at midnight. iOS ends an activity eight hours after it starts and leaves the
+        // card up for a while; marked stale then, it would say "Day over" in the afternoon.
+        return ActivityPlan(day: day, start: start, staleDate: midnight, midnight: midnight, state: state, alertBody: alertBody)
     }
 }

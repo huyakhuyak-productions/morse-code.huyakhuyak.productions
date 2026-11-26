@@ -83,14 +83,18 @@ system threads (audio render block, haptic engine handlers) must be `@Sendable`.
 - Live Activity (`GoalActivity.swift`, `MorseLampWidgets/`): scheduled on the device with
   `Activity.request(... start:)` and `pushType: nil`. Found by trying it on the simulator: a
   scheduled activity is listed as `.pending`; ending it cancels it; a second request leaves two;
-  `update` on a pending activity changes nothing. So `apply` ends and requests again when a pending
-  activity's content changed, and that happens on scene phase `.inactive`, the last moment a
-  request is allowed. Background syncs leave the activity alone.
+  `update` on a pending activity changes nothing. So a pending activity whose content changed is
+  replaced: the new activity is requested first and the old ended only when that worked, since a
+  request made as the app leaves the screen can be refused. That happens on scene phase
+  `.inactive`. Background syncs leave the activity alone. What to do with the activities on the
+  phone is decided by the pure `ActivityDecision.decide`, which is where the tests are.
 - No double alert: the day the activity covers gets no notification (`activityDay`). If Live
   Activities are off or the request fails, that day keeps its notification.
 - Known limits: nothing can end the activity at midnight while the app is suspended (it reads
   "Day over" once stale); iOS ends a Live Activity 8 hours after it starts; the start alert cannot
-  be silenced; only the next reminder day gets an activity.
+  be silenced; only the next reminder day gets an activity; its start is a fixed instant, so
+  after a flight it alerts at the old zone's hour until the app is opened. `staleDate` is
+  midnight and nothing earlier, or the card would read "Day over" in the afternoon.
 - `ActivityKit` values are not sendable: `SystemGoalActivity`'s methods are `@concurrent`.
 - The extension is added by hand in `project.pbxproj` (ids `06D1A7..`). `MorseLampShared/` is a
   synchronized folder listed in both targets, so a file dropped there compiles into both; its types
