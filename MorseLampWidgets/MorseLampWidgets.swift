@@ -10,5 +10,6 @@ struct MorseLampWidgets: WidgetBundle {
     }
 
     var body: some Widget {
+        DailyGoalLiveActivity()
     }
 }
