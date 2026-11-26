@@ -196,6 +196,7 @@ struct AppModelTests {
         let m = makeApp(fixture: "tenUnlocked", clock: movableClock(hands))
         let old = DayKey("2026-11-24")!.advanced(by: -200)
         m.state.days.add(on: old, goal: 1)
+        m.record("K", .keying, correct: true)  // the window is counted back from the newest logged day
         hands.date = hands.date.addingTimeInterval(24 * 3600)
         m.refreshDay()
         #expect(m.state.days.count(on: old) == 0)
@@ -277,6 +278,16 @@ struct AppModelTests {
         m.state.settings.dailyGoal = .long
         m.goalChanged()
         #expect(m.daily == DailyStatus(count: 30, goal: 60, isMet: true, streak: 5))
+        #expect(m.daily.fraction == 1)  // "Done" beside a half-full bar would contradict itself
+    }
+
+    @Test func changingTheGoalIsSaved() {
+        let store = MemoryStateStore()
+        let m = AppModel(store: store, launch: .init(arguments: ["MorseLamp", "--fixture", "tenUnlocked"]), clock: .fixed(Self.noon, timeZone: Self.kyiv))
+        for _ in 0..<20 { m.record("K", .keying, correct: true) }
+        m.state.settings.dailyGoal = .short
+        m.goalChanged()
+        #expect(store.saved.last?.days.isMet(on: Self.day) == true)
     }
 
     @Test func raisingTheGoalOnAnOpenDayLeavesItOpen() {

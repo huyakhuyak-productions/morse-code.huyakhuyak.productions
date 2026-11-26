@@ -30,6 +30,8 @@ struct DailyMeter: View {
                 .font(font)
                 .monospacedDigit()
                 .foregroundStyle(status.isMet ? palette.accentText : palette.fgDim)
+                // Without this the outgoing figure turns accent at once and then fades.
+                .animation(.lamp(0.2), value: status.isMet)
         }
         .fixedSize()
         // One element with one sentence: the figure alone ("12/30") reads badly aloud.

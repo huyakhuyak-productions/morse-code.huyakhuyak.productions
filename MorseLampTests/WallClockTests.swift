@@ -41,4 +41,15 @@ struct WallClockTests {
         #expect(clock.now() > first)
         #expect(first.timeIntervalSince(instant("2026-11-24T10:00:00Z")) < 5)
     }
+
+    /// In Santiago the clocks skip from 24:00 to 01:00 on 6 September 2026, so that day has no midnight.
+    @Test func nextMidnightExistsWhenMidnightDoesNot() {
+        let santiago = TimeZone(identifier: "America/Santiago")!
+        let clock = WallClock.fixed(instant("2026-09-06T03:30:00Z"), timeZone: santiago)
+        #expect(clock.today() == DayKey("2026-09-05"))
+        let next = clock.nextMidnight()
+        #expect(next > clock.now())
+        #expect(next.timeIntervalSince(clock.now()) <= 3600)
+        #expect(WallClock.fixed(next, timeZone: santiago).today() == DayKey("2026-09-06"))
+    }
 }

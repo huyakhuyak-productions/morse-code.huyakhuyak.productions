@@ -100,7 +100,7 @@ nonisolated struct AppState: Codable, Equatable, Sendable {
         bluetoothNoticeShown = try c.decodeIfPresent(Bool.self, forKey: .bluetoothNoticeShown) ?? bluetoothNoticeShown
         // A day log this build cannot read costs the streak, never the learner's progress.
         days = (try? c.decodeIfPresent(DayLog.self, forKey: .days)) ?? days
-        reminderAsked = try c.decodeIfPresent(Bool.self, forKey: .reminderAsked) ?? reminderAsked
+        reminderAsked = (try? c.decodeIfPresent(Bool.self, forKey: .reminderAsked)) ?? reminderAsked
     }
 
     private enum CodingKeys: String, CodingKey {

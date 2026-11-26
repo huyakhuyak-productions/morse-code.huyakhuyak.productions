@@ -25,4 +25,10 @@ struct DailyCopyTests {
         #expect(DailyCopy.spokenWithStreak(open) == "12 of 30 today, 5 days")
         #expect(DailyCopy.spokenWithStreak(done) == "Daily goal done, 6 days")
     }
+
+    @Test func aMetDayIsAlwaysAFullBar() {
+        #expect(DailyStatus(count: 30, goal: 60, isMet: true, streak: 5).fraction == 1)
+        #expect(DailyStatus(count: 30, goal: 60, isMet: false, streak: 5).fraction == 0.5)
+        #expect(DailyStatus(count: 90, goal: 60, isMet: false, streak: 0).fraction == 1)
+    }
 }

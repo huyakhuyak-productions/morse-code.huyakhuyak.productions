@@ -69,11 +69,16 @@ private struct RootView: View {
         .lampDynamicTypeCap()
         .onAppear(perform: openRequestedScreen)
         .task { model.sceneBecameActive() }
-        // Midnight, a changed clock and a changed time zone all arrive here.
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            model.refreshDay()
-            model.watchForMidnight()
-        }
+        // Midnight and daylight saving arrive as a significant time change; a clock or time zone
+        // set by hand has its own notices, and none of the three is promised for the others' cases.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in dayMayHaveChanged() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in dayMayHaveChanged() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemClockDidChange)) { _ in dayMayHaveChanged() }
+    }
+
+    private func dayMayHaveChanged() {
+        model.refreshDay()
+        model.watchForMidnight()
     }
 
     private func openRequestedScreen() {

@@ -58,8 +58,9 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
         // An unknown value from a newer build falls back instead of failing the whole file.
         pace = (try? c.decodeIfPresent(UnlockPace.self, forKey: .pace)) ?? pace
         dailyGoal = (try? c.decodeIfPresent(DailyGoal.self, forKey: .dailyGoal)) ?? dailyGoal
-        reminderOn = try c.decodeIfPresent(Bool.self, forKey: .reminderOn) ?? reminderOn
-        reminderMinutes = min(1439, max(0, try c.decodeIfPresent(Int.self, forKey: .reminderMinutes) ?? reminderMinutes))
+        // The reminder fields are conveniences: one of the wrong type falls back to its default.
+        reminderOn = (try? c.decodeIfPresent(Bool.self, forKey: .reminderOn)) ?? reminderOn
+        reminderMinutes = min(1439, max(0, (try? c.decodeIfPresent(Int.self, forKey: .reminderMinutes)) ?? reminderMinutes))
     }
 
     private enum CodingKeys: String, CodingKey {

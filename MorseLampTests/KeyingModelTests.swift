@@ -20,7 +20,11 @@ struct KeyingModelTests {
     /// A keying model over a fixture app with a silent tone, a fixed 0.1 s dit and a frozen clock,
     /// so the 20 ms tick loop never submits on its own; tests call `tick` explicitly.
     private func makeKeying(fixture: String, strict: Bool = false, practice: Character? = nil, guided: GuidedRounds? = nil) -> (KeyingModel, AppModel) {
-        let app = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", fixture, "--rng-seed", "1", "--silent-audio"]))
+        let app = AppModel(
+            store: MemoryStateStore(),
+            launch: .init(arguments: ["MorseLamp", "--fixture", fixture, "--rng-seed", "1", "--silent-audio"]),
+            clock: .fixed(AppModelTests.noon, timeZone: AppModelTests.kyiv)
+        )
         app.state.estimator = DitEstimator(dit: 0.1)
         app.state.settings.strictTiming = strict
         app.state.guided = guided

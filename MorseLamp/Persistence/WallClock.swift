@@ -30,8 +30,13 @@ nonisolated struct WallClock: Sendable {
         return calendar.date(from: parts) ?? now()
     }
 
+    /// The start of tomorrow. Asked of the calendar, not built from "00:00": on a day whose
+    /// midnight is skipped by a clock change, the day starts at the first instant that exists.
     func nextMidnight() -> Date {
-        date(today().advanced(by: 1), minutes: 0)
+        let calendar = calendar
+        let startOfToday = calendar.startOfDay(for: now())
+        return calendar.date(byAdding: .day, value: 1, to: startOfToday).map { calendar.startOfDay(for: $0) }
+            ?? now().addingTimeInterval(3600)
     }
 
     static let system = WallClock(now: { .now }, timeZone: { .autoupdatingCurrent })

@@ -5,9 +5,10 @@ nonisolated struct DailyStatus: Equatable, Sendable {
     let isMet: Bool
     let streak: Int
 
-    /// How full the meter is, never more than 1.
+    /// How full the meter is, never more than 1. A met day is full whatever the goal is now:
+    /// raising the goal afterwards must not leave "Done" beside a part-filled bar.
     var fraction: Double {
-        goal > 0 ? min(1, Double(count) / Double(goal)) : 1
+        isMet || goal <= 0 ? 1 : min(1, Double(count) / Double(goal))
     }
 }
 

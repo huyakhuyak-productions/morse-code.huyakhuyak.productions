@@ -17,7 +17,11 @@ private final class InterruptingTone: Tone {
 @MainActor
 struct ListeningModelTests {
     private func makeListening(fixture: String, tone: (any Tone)? = nil, guided: GuidedRounds? = nil) -> (ListeningModel, AppModel) {
-        let app = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", fixture, "--rng-seed", "1", "--silent-audio"]))
+        let app = AppModel(
+            store: MemoryStateStore(),
+            launch: .init(arguments: ["MorseLamp", "--fixture", fixture, "--rng-seed", "1", "--silent-audio"]),
+            clock: .fixed(AppModelTests.noon, timeZone: AppModelTests.kyiv)
+        )
         app.state.settings.wpm = 30  // short rounds
         app.state.guided = guided
         let model = ListeningModel(app: app, tone: tone ?? app.tone, haptics: app.haptics)

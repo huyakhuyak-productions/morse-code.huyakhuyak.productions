@@ -129,4 +129,15 @@ struct StateStoreTests {
         let data = try JSONEncoder().encode(state)
         #expect(try JSONDecoder().decode(AppState.self, from: data) == state)
     }
+
+    /// A reminder field of the wrong type costs that field, never the learner's progress.
+    @Test func wrongTypedReminderFieldsKeepProgress() throws {
+        let json = Data(#"{"settings":{"wpm":22,"reminderMinutes":"19:00","reminderOn":1},"reminderAsked":"yes","hasKeyed":true}"#.utf8)
+        let state = try JSONDecoder().decode(AppState.self, from: json)
+        #expect(state.settings.wpm == 22)
+        #expect(state.settings.reminderMinutes == 1140)
+        #expect(state.settings.reminderOn == false)
+        #expect(state.reminderAsked == false)
+        #expect(state.hasKeyed)
+    }
 }
