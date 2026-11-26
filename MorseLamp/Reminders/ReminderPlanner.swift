@@ -12,7 +12,7 @@ nonisolated enum ReminderCopy {
     /// A later day's reminder. `streakIfMet` is the streak that day would reach, when one is running.
     static func later(goal: Int, streakIfMet: Int?) -> String {
         if let streakIfMet {
-            "\(goal) answers keeps day \(streakIfMet) going."
+            "\(goal) answers keep day \(streakIfMet) going."
         } else {
             "\(goal) answers today."
         }
@@ -48,7 +48,7 @@ nonisolated enum ReminderPlanner {
             } else {
                 body = ReminderCopy.later(goal: goal, streakIfMet: nil)
             }
-            return ReminderRequest(id: "goal-\(day)", day: day, minutes: settings.reminderMinutes, title: ReminderCopy.title, body: body)
+            return ReminderRequest(id: "\(ReminderRequest.idPrefix)\(day)", day: day, minutes: settings.reminderMinutes, title: ReminderCopy.title, body: body)
         }
     }
 }

@@ -19,6 +19,8 @@ final class AppModel {
     private(set) var reminderAuthorization = ReminderAuthorization.undetermined
     /// The latest reminder sync, for callers that need to wait for it.
     @ObservationIgnored private(set) var pendingSync: Task<Void, Never>?
+    /// Calls that are between turning the switch on and hearing iOS's answer.
+    @ObservationIgnored private var promptsInFlight = 0
     /// The real engine, or the silent one under `--silent-audio`.
     let tone: any Tone
     let haptics = Haptics()
@@ -116,6 +118,12 @@ final class AppModel {
     func syncReminders() async {
         let authorization = await reminders.authorization()
         reminderAuthorization = authorization
+        // On, but iOS was never answered and no prompt is up: the app was closed mid-prompt.
+        // Nothing can be scheduled and nothing on screen would say why, so the switch goes back off.
+        if authorization == .undetermined, state.settings.reminderOn, promptsInFlight == 0 {
+            state.settings.reminderOn = false
+            save()
+        }
         let requests = ReminderPlanner.plan(
             log: state.days, today: today, nowMinutes: clock.minutesIntoDay(), settings: state.settings,
             authorization: authorization, activityDay: nil
@@ -127,11 +135,16 @@ final class AppModel {
     /// a refusal leaves it off. If notifications were refused earlier the switch stays on, so
     /// Settings can show the way to iOS Settings.
     func setReminder(_ on: Bool) async {
-        var allowed = true
-        if on, await reminders.authorization() == .undetermined {
-            allowed = await reminders.requestAuthorization()
+        // The intent is written before anything is awaited, and afterwards only a refusal changes
+        // it: a tap that arrives while the system prompt is up must not be undone by "Allow".
+        state.settings.reminderOn = on
+        if on {
+            promptsInFlight += 1
+            if await reminders.authorization() == .undetermined, await !reminders.requestAuthorization() {
+                state.settings.reminderOn = false
+            }
+            promptsInFlight -= 1
         }
-        state.settings.reminderOn = on && allowed
         save()
         scheduleSync()
         await pendingSync?.value

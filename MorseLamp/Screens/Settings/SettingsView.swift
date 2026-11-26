@@ -96,8 +96,6 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    .animation(.lamp(0.2), value: app.state.settings.reminderOn)
-                    .animation(.lamp(0.2), value: app.reminderAuthorization)
                     group("Keying") {
                         LampSwitch("Strict timing", isOn: $app.state.settings.strictTiming)
                         PrimaryButton("Relearn my rhythm", role: .muted) { confirmingRelearn = true }
@@ -154,6 +152,11 @@ struct SettingsView: View {
                             .accessibilityFocused($focus, equals: .reset)
                     }
                 }
+                // On the whole column, not the one group: the groups below move when the reminder rows
+                // come and go, and a change that arrives from iOS (a refusal, a return from iOS Settings)
+                // has no animation of its own.
+                .animation(.lamp(0.2), value: app.state.settings.reminderOn)
+                .animation(.lamp(0.2), value: app.reminderAuthorization)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
             }

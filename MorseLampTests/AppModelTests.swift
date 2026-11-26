@@ -313,7 +313,7 @@ struct AppModelTests {
         m.record("K", .keying, correct: true)
         await m.pendingSync?.value
         #expect(recorder.plans.last?.first?.id == "goal-2026-11-25")
-        #expect(recorder.plans.last?.first?.body == "30 answers keeps day 6 going.")
+        #expect(recorder.plans.last?.first?.body == "30 answers keep day 6 going.")
     }
 
     @Test func anOrdinaryAnswerDoesNotReschedule() async {
@@ -465,6 +465,78 @@ extension AppModelTests {
     }
 }
 
+extension AppModelTests {
+    /// On, then off before the system prompt is answered: "Allow" must not turn the switch back on.
+    @Test func theLastTapWinsOverALatePermissionAnswer() async {
+        let gate = GatedReminders()
+        let m = makeApp(fixture: "tenUnlocked", reminders: gate)
+        let turningOn = Task { await m.setReminder(true) }
+        while !gate.isAsking { await Task.yield() }
+        await m.setReminder(false)
+        gate.answer(true)
+        await turningOn.value
+        #expect(!m.state.settings.reminderOn)
+    }
+
+    /// The app was killed with the system prompt up: the switch was saved on, iOS was never
+    /// answered. Left alone, the switch would sit on with nothing scheduled and nothing to explain it.
+    @Test func aSwitchLeftOnWithoutAnAnswerTurnsOff() async {
+        let (m, _) = makeReminding(fixture: "goalAlmostMet", authorization: .undetermined)
+        await m.syncReminders()
+        #expect(!m.state.settings.reminderOn)
+    }
+
+    @Test func refusingAfterTheOfferNeverOffersAgain() async {
+        let m = makeApp(fixture: "goalMet", reminders: RecordingReminders(.undetermined, grants: false))
+        await m.syncReminders()
+        await m.acceptReminderOffer()
+        #expect(m.state.reminderAsked)
+        #expect(!m.state.settings.reminderOn)
+        #expect(!m.isReminderOfferDue)
+    }
+
+    /// Two plans made in order must reach iOS in that order, however slow the first is.
+    @Test func plansArriveInTheOrderTheyWereMade() async {
+        let recorder = RecordingReminders(.authorized, slow: true)
+        let m = makeApp(fixture: "goalAlmostMet", reminders: recorder)
+        m.state.settings.reminderOn = true
+        m.scheduleSync()
+        // Let the first sync build its plan and get stuck handing it over.
+        for _ in 0..<10 { await Task.yield() }
+        m.record("K", .keying, correct: true)  // meets the goal and queues the second plan
+        await m.pendingSync?.value
+        #expect(recorder.plans.count == 2)
+        #expect(recorder.plans.first?.first?.id == "goal-2026-11-24")
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-25")
+    }
+}
+
+/// A notification centre whose permission prompt stays up until the test answers it.
+final class GatedReminders: ReminderScheduling, @unchecked Sendable {
+    private let lock = NSLock()
+    private var status = ReminderAuthorization.undetermined
+    private var waiting: CheckedContinuation<Bool, Never>?
+
+    var isAsking: Bool { lock.withLock { waiting != nil } }
+
+    func authorization() async -> ReminderAuthorization { lock.withLock { status } }
+
+    func requestAuthorization() async -> Bool {
+        await withCheckedContinuation { continuation in lock.withLock { waiting = continuation } }
+    }
+
+    func answer(_ granted: Bool) {
+        let continuation = lock.withLock {
+            status = granted ? .authorized : .denied
+            defer { waiting = nil }
+            return waiting
+        }
+        continuation?.resume(returning: granted)
+    }
+
+    func replaceAll(with requests: [ReminderRequest]) async {}
+}
+
 /// Stands in for the notification centre and keeps every plan it was handed.
 final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
     private let lock = NSLock()
@@ -472,11 +544,14 @@ final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
     private var recorded: [[ReminderRequest]] = []
 
     private let grants: Bool
+    private let slow: Bool
 
-    /// `grants: false` is a learner who taps "Don't Allow" on the system prompt.
-    init(_ status: ReminderAuthorization, grants: Bool = true) {
+    /// `grants: false` is a learner who taps "Don't Allow" on the system prompt. `slow` makes
+    /// every replacement give way first, as the real centre's calls do.
+    init(_ status: ReminderAuthorization, grants: Bool = true, slow: Bool = false) {
         self.status = status
         self.grants = grants
+        self.slow = slow
     }
 
     var plans: [[ReminderRequest]] { lock.withLock { recorded } }
@@ -491,6 +566,7 @@ final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
     }
 
     func replaceAll(with requests: [ReminderRequest]) async {
+        if slow { for _ in 0..<200 { await Task.yield() } }
         lock.withLock { recorded.append(requests) }
     }
 }

@@ -74,6 +74,8 @@ struct LampSlider: View {
             case .decrement: set(value - step)
             @unknown default: break
             }
+            // A VoiceOver step is a whole gesture: it ends the change as lifting the finger does.
+            onRelease?()
         }
     }
 

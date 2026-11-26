@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import MorseCore
 @testable import MorseLamp
@@ -74,7 +75,7 @@ struct ReminderPlannerTests {
 
     @Test func tomorrowMentionsTheStreakOnlyWhenTodayIsMet() {
         let met = plan(log(todayCount: 30, metDaysBack: [1, 2, 3, 4]))
-        #expect(met[0].body == "30 answers keeps day 6 going.")
+        #expect(met[0].body == "30 answers keep day 6 going.")
         #expect(met[1].body == "30 answers today.")
         let open = plan(log(todayCount: 12, metDaysBack: [1, 2, 3, 4]))
         #expect(open[1].body == "30 answers today.")
@@ -89,7 +90,7 @@ struct ReminderPlannerTests {
     @Test func oneAnswerLeftIsStillPlainEnglish() {
         #expect(ReminderCopy.today(remaining: 1) == "1 to go today.")
         #expect(ReminderCopy.later(goal: 15, streakIfMet: nil) == "15 answers today.")
-        #expect(ReminderCopy.later(goal: 15, streakIfMet: 2) == "15 answers keeps day 2 going.")
+        #expect(ReminderCopy.later(goal: 15, streakIfMet: 2) == "15 answers keep day 2 going.")
     }
 
     @Test func scriptedRemindersGrantUnlessDenied() async {
@@ -103,5 +104,27 @@ struct ReminderPlannerTests {
         // The silent service reports itself as refused, so a fixture launch never offers reminders.
         #expect(await NullReminders().authorization() == .denied)
         #expect(await NullReminders().requestAuthorization() == false)
+    }
+
+    /// A trigger that carries a calendar is pinned to the time zone it was made in, so a
+    /// traveller would be reminded at the old zone's hour. The parts carry neither.
+    @Test func fireTimeFloatsWithTheDevice() {
+        let request = ReminderRequest(id: "goal-2026-11-24", day: DayKey("2026-11-24")!, minutes: 1155, title: "", body: "")
+        let parts = SystemReminders.fireTime(for: request, deviceCalendar: Calendar(identifier: .gregorian))
+        #expect(parts.calendar == nil)
+        #expect(parts.timeZone == nil)
+        #expect([parts.year, parts.month, parts.day, parts.hour, parts.minute] == [2026, 11, 24, 19, 15])
+    }
+
+    /// With no calendar on the parts, iOS reads them in the device's own: the year must be that calendar's year.
+    @Test func fireTimeIsWrittenInTheDevicesCalendar() {
+        let request = ReminderRequest(id: "goal-2026-11-24", day: DayKey("2026-11-24")!, minutes: 1140, title: "", body: "")
+        let parts = SystemReminders.fireTime(for: request, deviceCalendar: Calendar(identifier: .buddhist))
+        #expect([parts.year, parts.month, parts.day, parts.hour] == [2569, 11, 24, 19])
+    }
+
+    @Test func everyReminderIdCarriesThePrefix() {
+        #expect(ReminderRequest.idPrefix == "goal-")
+        #expect(plan(log(todayCount: 12)).allSatisfy { $0.id.hasPrefix(ReminderRequest.idPrefix) })
     }
 }

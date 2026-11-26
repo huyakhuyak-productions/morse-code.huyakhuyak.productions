@@ -87,13 +87,18 @@ struct HomeView: View {
             path.append(.keying(practice: character))
         })
         .lampPresentation(isPresented: $showingReminderOffer, onDismiss: { model.closeReminderOffer() }) {
-            ReminderOfferSheet(isPresented: $showingReminderOffer) {
+            ReminderOfferSheet(isPresented: $showingReminderOffer, minutes: model.state.settings.reminderMinutes) {
                 Task { await model.acceptReminderOffer() }
             }
         }
         // Runs each time Home comes on screen, so the offer follows the drill that met the goal.
         .task {
-            await model.syncReminders()
+            // Through the queue like every other sync, so two plans cannot interleave on their way to iOS.
+            model.scheduleSync()
+            await model.pendingSync?.value
+            // Home may have been covered while that ran. An offer armed under a pushed screen
+            // would block the drill's swipe back and be sitting there on return.
+            guard !Task.isCancelled, path.isEmpty else { return }
             if model.isReminderOfferDue, !showingSheet { showingReminderOffer = true }
         }
     }

@@ -26,10 +26,31 @@ struct MorseLampApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .background: model.sceneEnteredBackground()
+            case .background:
+                model.sceneEnteredBackground()
+                finishRemindersBeforeSuspension()
             case .active: model.sceneBecameActive()
             default: break
             }
+        }
+    }
+}
+
+extension MorseLampApp {
+    /// Asks iOS for the few seconds the reminder sync needs. Without this the app can be
+    /// suspended half way through, and a later kill would leave the schedule as it stood then.
+    private func finishRemindersBeforeSuspension() {
+        let application = UIApplication.shared
+        var token = UIBackgroundTaskIdentifier.invalid
+        let finish = {
+            guard token != .invalid else { return }
+            application.endBackgroundTask(token)
+            token = .invalid
+        }
+        token = application.beginBackgroundTask(withName: "reminders", expirationHandler: finish)
+        Task {
+            await model.pendingSync?.value
+            finish()
         }
     }
 }

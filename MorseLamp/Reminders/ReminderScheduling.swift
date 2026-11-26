@@ -8,6 +8,9 @@ nonisolated enum ReminderAuthorization: String, Sendable {
 
 /// One reminder: a notification at `minutes` after local midnight on `day`.
 nonisolated struct ReminderRequest: Equatable, Sendable {
+    /// Every reminder's identifier starts with this, so the app only ever touches its own.
+    static let idPrefix = "goal-"
+
     let id: String
     let day: DayKey
     let minutes: Int

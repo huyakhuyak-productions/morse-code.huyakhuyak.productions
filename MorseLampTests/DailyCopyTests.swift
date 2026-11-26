@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import MorseLamp
 
@@ -34,7 +35,8 @@ struct DailyCopyTests {
 
     @Test func reminderOfferCopy() {
         #expect(ReminderOfferCopy.title == "Same time tomorrow?")
-        #expect(ReminderOfferCopy.message == "One reminder a day, only while the goal is open. Change it in Settings.")
+        // The offer names the time, so "tomorrow" cannot be read as "when I practised today".
+        #expect(ReminderOfferCopy.message(at: 1140, locale: Locale(identifier: "en_GB")) == "One reminder a day at 19:00, only while the goal is open. Change it in Settings.")
         #expect(ReminderOfferCopy.accept == "Remind me")
         #expect(ReminderOfferCopy.decline == "Not now")
     }
