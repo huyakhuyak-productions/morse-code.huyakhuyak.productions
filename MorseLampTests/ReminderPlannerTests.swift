@@ -127,4 +127,63 @@ struct ReminderPlannerTests {
         #expect(ReminderRequest.idPrefix == "goal-")
         #expect(plan(log(todayCount: 12)).allSatisfy { $0.id.hasPrefix(ReminderRequest.idPrefix) })
     }
+
+    // MARK: Live Activity
+
+    private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
+
+    /// Kyiv is two hours ahead of UTC in November: 19:00 there is 17:00Z, midnight is 22:00Z.
+    private func activity(
+        _ log: DayLog, now: String, minutes: Int = 1140, on: Bool = true,
+        authorization: ReminderAuthorization = .authorized, enabled: Bool = true
+    ) -> ActivityPlan? {
+        ReminderPlanner.activityPlan(
+            log: log, today: today, clock: .fixed(at(now), timeZone: TimeZone(identifier: "Europe/Kyiv")!),
+            settings: settings(on: on, minutes: minutes), authorization: authorization, activitiesEnabled: enabled
+        )
+    }
+
+    @Test func activityPendingBeforeTheTime() {
+        let plan = activity(log(todayCount: 12, metDaysBack: [1, 2]), now: "2026-11-24T10:00:00Z")
+        #expect(plan == ActivityPlan(
+            day: today, start: at("2026-11-24T17:00:00Z"),
+            staleDate: at("2026-11-24T22:00:00Z"), midnight: at("2026-11-24T22:00:00Z"),
+            state: .init(count: 12, goal: 30, streak: 2), alertBody: "18 to go today."
+        ))
+    }
+
+    @Test func activityStartsNowAfterTheTime() {
+        let plan = activity(log(todayCount: 12), now: "2026-11-24T18:00:00Z")
+        #expect(plan?.day == today)
+        #expect(plan?.start == nil)
+        #expect(plan?.staleDate == at("2026-11-24T22:00:00Z"))
+        #expect(activity(log(todayCount: 12), now: "2026-11-24T17:00:00Z")?.start == nil)
+    }
+
+    @Test func metSchedulesTomorrowWithAZeroCount() {
+        let plan = activity(log(todayCount: 30, metDaysBack: [1, 2, 3, 4]), now: "2026-11-24T10:00:00Z")
+        #expect(plan == ActivityPlan(
+            day: today.advanced(by: 1), start: at("2026-11-25T17:00:00Z"),
+            staleDate: at("2026-11-25T22:00:00Z"), midnight: at("2026-11-25T22:00:00Z"),
+            state: .init(count: 0, goal: 30, streak: 5), alertBody: "30 answers keep day 6 going."
+        ))
+    }
+
+    /// iOS ends a Live Activity eight hours after it starts, so it is stale no later than that.
+    @Test func staleNoLaterThanEightHours() {
+        let noon = activity(log(todayCount: 12), now: "2026-11-24T08:00:00Z", minutes: 720)
+        #expect(noon?.start == at("2026-11-24T10:00:00Z"))
+        #expect(noon?.staleDate == at("2026-11-24T18:00:00Z"))
+        #expect(noon?.midnight == at("2026-11-24T22:00:00Z"))
+        // Started by opening the app at 13:00: eight hours from then.
+        #expect(activity(log(todayCount: 12), now: "2026-11-24T11:00:00Z", minutes: 720)?.staleDate == at("2026-11-24T19:00:00Z"))
+    }
+
+    @Test func noActivityWhenDisabledOrOff() {
+        let log = log(todayCount: 12)
+        #expect(activity(log, now: "2026-11-24T10:00:00Z", on: false) == nil)
+        #expect(activity(log, now: "2026-11-24T10:00:00Z", authorization: .denied) == nil)
+        #expect(activity(log, now: "2026-11-24T10:00:00Z", authorization: .undetermined) == nil)
+        #expect(activity(log, now: "2026-11-24T10:00:00Z", enabled: false) == nil)
+    }
 }

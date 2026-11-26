@@ -511,6 +511,121 @@ extension AppModelTests {
     }
 }
 
+extension AppModelTests {
+    /// Reminders on and allowed, the app on screen at noon, and the first sync done.
+    private func makeActive(fixture: String, activity: RecordingActivity) async -> (AppModel, RecordingReminders) {
+        let recorder = RecordingReminders(.authorized)
+        let m = AppModel(
+            store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", fixture, "--silent-audio"]),
+            clock: .fixed(Self.noon, timeZone: Self.kyiv), reminders: recorder, activity: activity
+        )
+        m.state.settings.reminderOn = true
+        m.sceneBecameActive()
+        await m.pendingSync?.value
+        return (m, recorder)
+    }
+
+    /// The activity's own alert covers its day: a notification as well would ring twice.
+    @Test func activityDayHasNoNotification() async {
+        let activity = RecordingActivity()
+        let (_, recorder) = await makeActive(fixture: "goalAlmostMet", activity: activity)
+        #expect(activity.applied.last??.day == DayKey("2026-11-24"))
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-25")
+        #expect(recorder.plans.last?.count == 13)
+    }
+
+    @Test func failedRequestKeepsTheNotification() async {
+        let (_, recorder) = await makeActive(fixture: "goalAlmostMet", activity: RecordingActivity(succeeds: false))
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-24")
+    }
+
+    @Test func disabledActivitiesFallBackToNotification() async {
+        let activity = RecordingActivity(enabled: false)
+        let (_, recorder) = await makeActive(fixture: "goalAlmostMet", activity: activity)
+        #expect(activity.applied == [nil])
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-24")
+    }
+
+    @Test func meetingTheGoalMovesTheActivityToTomorrow() async {
+        let activity = RecordingActivity()
+        let (m, recorder) = await makeActive(fixture: "goalAlmostMet", activity: activity)
+        m.record("K", .keying, correct: true)
+        await m.pendingSync?.value
+        let plan = activity.applied.last ?? nil
+        #expect(plan?.day == DayKey("2026-11-25"))
+        #expect(plan?.state == .init(count: 0, goal: 30, streak: 5))
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-26")
+    }
+
+    @Test func eachCorrectAnswerUpdatesTheActivity() async {
+        let activity = RecordingActivity()
+        let (m, _) = await makeActive(fixture: "tenUnlocked", activity: activity)
+        let appliedBefore = activity.applied.count
+        m.record("K", .keying, correct: true)
+        m.record("K", .keying, correct: false)
+        await m.pendingSync?.value
+        #expect(activity.updates == [.init(count: 1, goal: 30, streak: 0)])
+        #expect(activity.applied.count == appliedBefore)
+    }
+
+    /// A request made from the background throws, and ending the pending activity to try would
+    /// lose it: once the app has left the screen the activity is left as it stands.
+    @Test func backgroundSyncLeavesTheActivityAlone() async {
+        let activity = RecordingActivity()
+        let (m, recorder) = await makeActive(fixture: "goalAlmostMet", activity: activity)
+        let appliedBefore = activity.applied.count
+        m.sceneEnteredBackground()
+        await m.pendingSync?.value
+        #expect(activity.applied.count == appliedBefore)
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-25")
+    }
+
+    /// Leaving the screen is the last moment a pending activity can be given the latest count.
+    @Test func leavingTheScreenRefreshesTheActivity() async {
+        let activity = RecordingActivity()
+        let (m, _) = await makeActive(fixture: "tenUnlocked", activity: activity)
+        m.record("K", .keying, correct: true)
+        m.sceneWillResignActive()
+        await m.pendingSync?.value
+        #expect((activity.applied.last ?? nil)?.state.count == 1)
+    }
+
+    @Test func turningRemindersOffEndsTheActivity() async {
+        let activity = RecordingActivity()
+        let (m, _) = await makeActive(fixture: "goalAlmostMet", activity: activity)
+        await m.setReminder(false)
+        #expect(activity.applied.last == .some(nil))
+    }
+}
+
+/// Stands in for ActivityKit and keeps what it was asked to show.
+final class RecordingActivity: GoalActivity, @unchecked Sendable {
+    private let lock = NSLock()
+    private var plans: [ActivityPlan?] = []
+    private var states: [DailyGoalAttributes.ContentState] = []
+    private let enabled: Bool
+    private let succeeds: Bool
+
+    /// `succeeds: false` is a request that iOS turns down.
+    init(enabled: Bool = true, succeeds: Bool = true) {
+        self.enabled = enabled
+        self.succeeds = succeeds
+    }
+
+    var applied: [ActivityPlan?] { lock.withLock { plans } }
+    var updates: [DailyGoalAttributes.ContentState] { lock.withLock { states } }
+    var isEnabled: Bool { enabled }
+
+    func apply(_ plan: ActivityPlan?) async -> Bool {
+        lock.withLock { plans.append(plan) }
+        return plan != nil && succeeds
+    }
+
+    func update(_ state: DailyGoalAttributes.ContentState) async {
+        lock.withLock { states.append(state) }
+    }
+}
+
 /// A notification centre whose permission prompt stays up until the test answers it.
 final class GatedReminders: ReminderScheduling, @unchecked Sendable {
     private let lock = NSLock()

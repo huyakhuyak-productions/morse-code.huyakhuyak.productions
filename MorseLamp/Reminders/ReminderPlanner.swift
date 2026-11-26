@@ -1,3 +1,4 @@
+import Foundation
 import MorseCore
 
 /// What a reminder says.
@@ -50,5 +51,39 @@ nonisolated enum ReminderPlanner {
             }
             return ReminderRequest(id: "\(ReminderRequest.idPrefix)\(day)", day: day, minutes: settings.reminderMinutes, title: ReminderCopy.title, body: body)
         }
+    }
+
+    /// A Live Activity lives this long after it starts, and no longer.
+    static let activityLifetime: TimeInterval = 8 * 3600
+
+    /// The Live Activity to show, or nil for none. Before the reminder time on an open day it is
+    /// scheduled for that time; after it, it starts at once; on a finished day it is scheduled
+    /// for tomorrow with an empty count.
+    static func activityPlan(
+        log: DayLog, today: DayKey, clock: WallClock, settings: Settings,
+        authorization: ReminderAuthorization, activitiesEnabled: Bool
+    ) -> ActivityPlan? {
+        guard settings.reminderOn, authorization == .authorized, activitiesEnabled else { return nil }
+        let goal = settings.dailyGoal.rawValue
+        let streak = log.streak(asOf: today)
+        let day: DayKey
+        let start: Date?
+        let state: DailyGoalAttributes.ContentState
+        let alertBody: String
+        if log.isMet(on: today) {
+            day = today.advanced(by: 1)
+            start = clock.date(day, minutes: settings.reminderMinutes)
+            state = .init(count: 0, goal: goal, streak: streak)
+            alertBody = ReminderCopy.later(goal: goal, streakIfMet: streak + 1)
+        } else {
+            day = today
+            start = clock.minutesIntoDay() < settings.reminderMinutes ? clock.date(day, minutes: settings.reminderMinutes) : nil
+            let count = log.count(on: today)
+            state = .init(count: count, goal: goal, streak: streak)
+            alertBody = ReminderCopy.today(remaining: max(1, goal - count))
+        }
+        let midnight = clock.date(day.advanced(by: 1), minutes: 0)
+        let staleDate = min(midnight, (start ?? clock.now()).addingTimeInterval(activityLifetime))
+        return ActivityPlan(day: day, start: start, staleDate: staleDate, midnight: midnight, state: state, alertBody: alertBody)
     }
 }

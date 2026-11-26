@@ -29,6 +29,7 @@ struct MorseLampApp: App {
             case .background:
                 model.sceneEnteredBackground()
                 finishRemindersBeforeSuspension()
+            case .inactive: model.sceneWillResignActive()
             case .active: model.sceneBecameActive()
             default: break
             }

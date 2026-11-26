@@ -19,6 +19,12 @@ final class AppModel {
     private(set) var reminderAuthorization = ReminderAuthorization.undetermined
     /// The latest reminder sync, for callers that need to wait for it.
     @ObservationIgnored private(set) var pendingSync: Task<Void, Never>?
+    /// The Live Activity, or a stand-in that does nothing under a fixture.
+    let activity: any GoalActivity
+    /// The scene is on screen. A Live Activity can only be requested then.
+    @ObservationIgnored private var sceneIsActive = false
+    /// The day the Live Activity on the phone counts for, as far as the last sync knows.
+    @ObservationIgnored private var activityDay: DayKey?
     /// Calls that are between turning the switch on and hearing iOS's answer.
     @ObservationIgnored private var promptsInFlight = 0
     /// The real engine, or the silent one under `--silent-audio`.
@@ -36,7 +42,10 @@ final class AppModel {
     private let logger = Logger(subsystem: LampLog.subsystem, category: "model")
     @ObservationIgnored private var midnightTask: Task<Void, Never>?
 
-    init(store: any StateStore, launch: LaunchConfiguration, clock: WallClock? = nil, reminders: (any ReminderScheduling)? = nil) {
+    init(
+        store: any StateStore, launch: LaunchConfiguration, clock: WallClock? = nil,
+        reminders: (any ReminderScheduling)? = nil, activity: (any GoalActivity)? = nil
+    ) {
         self.store = store
         self.launch = launch
         // A launch from a fixture or a wiped state is a test or a screenshot: it must not leave
@@ -51,6 +60,7 @@ final class AppModel {
         } else {
             self.reminders = SystemReminders()
         }
+        self.activity = activity ?? (staged ? NullGoalActivity() : SystemGoalActivity())
         let clock = clock ?? launch.now.map { WallClock.running(from: $0, timeZone: .current) } ?? .system
         self.clock = clock
         today = clock.today()
@@ -108,14 +118,21 @@ final class AppModel {
         let logged = state.progress.log(character, skill, correct: correct, rule: rule)
         guard logged, correct else { return }
         let metNow = state.days.add(on: today, goal: state.settings.dailyGoal.rawValue)
-        // Only the answer that meets the goal changes what tomorrow's reminder should say.
-        if metNow { scheduleSync() }
+        if metNow {
+            // The answer that meets the goal changes tomorrow's reminder and ends today's activity.
+            scheduleSync()
+        } else {
+            let state = DailyGoalAttributes.ContentState(
+                count: state.days.count(on: today), goal: state.settings.dailyGoal.rawValue, streak: state.days.streak(asOf: today)
+            )
+            enqueue { [activity] in await activity.update(state) }
+        }
     }
 
     // MARK: Reminders
 
     /// Asks iOS where notifications stand and replaces the scheduled reminders with a fresh plan.
-    func syncReminders() async {
+    func syncReminders(touchingActivity: Bool? = nil) async {
         let authorization = await reminders.authorization()
         reminderAuthorization = authorization
         // On, but iOS was never answered and no prompt is up: the app was closed mid-prompt.
@@ -124,9 +141,19 @@ final class AppModel {
             state.settings.reminderOn = false
             save()
         }
+        // The Live Activity first: the day it covers gets no notification, or the phone would
+        // ring twice. Off screen it is left alone, because a request from the background fails
+        // and ending the pending activity to try would lose it.
+        if touchingActivity ?? sceneIsActive {
+            let plan = ReminderPlanner.activityPlan(
+                log: state.days, today: today, clock: clock, settings: state.settings,
+                authorization: authorization, activitiesEnabled: activity.isEnabled
+            )
+            activityDay = await activity.apply(plan) ? plan?.day : nil
+        }
         let requests = ReminderPlanner.plan(
             log: state.days, today: today, nowMinutes: clock.minutesIntoDay(), settings: state.settings,
-            authorization: authorization, activityDay: nil
+            authorization: authorization, activityDay: activityDay
         )
         await reminders.replaceAll(with: requests)
     }
@@ -172,22 +199,38 @@ final class AppModel {
 
     /// Queues a sync behind any that is still running, so plans reach iOS in the order they were made.
     func scheduleSync() {
+        // Whether the app is on screen is settled now, not when the sync gets its turn.
+        let onScreen = sceneIsActive
+        enqueue { [weak self] in await self?.syncReminders(touchingActivity: onScreen) }
+    }
+
+    /// Runs `work` after everything queued before it.
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
         let previous = pendingSync
-        pendingSync = Task { [weak self] in
+        pendingSync = Task {
             await previous?.value
-            await self?.syncReminders()
+            await work()
         }
     }
 
     /// The scene is on screen: catch a day that changed while the app was away, and plan again.
     func sceneBecameActive() {
+        sceneIsActive = true
         refreshDay()
         watchForMidnight()
         scheduleSync()
     }
 
+    /// The scene is about to leave the screen: the last moment a Live Activity that has not
+    /// appeared yet can be given today's latest count.
+    func sceneWillResignActive() {
+        guard sceneIsActive else { return }
+        scheduleSync()
+    }
+
     /// The scene left the screen: go quiet, save, and leave reminders that match what was done today.
     func sceneEnteredBackground() {
+        sceneIsActive = false
         tone.stop()
         save()
         scheduleSync()
