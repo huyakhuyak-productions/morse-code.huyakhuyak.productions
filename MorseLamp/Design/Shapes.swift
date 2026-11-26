@@ -147,7 +147,7 @@ struct TickRow: View {
 /// The grid cell's 14 pt rounded-rect ring from its top centre clockwise to `fraction`. SwiftUI's rounded-rect path
 /// starts at the middle of the right edge and runs clockwise, so the top centre sits at 0.75 of it
 /// for any size; the fill trims from there and wraps past the path's end.
-struct RingFill: InsettableShape {
+nonisolated struct RingFill: InsettableShape {
     var fraction: Double
     private var inset: CGFloat = 0
 
