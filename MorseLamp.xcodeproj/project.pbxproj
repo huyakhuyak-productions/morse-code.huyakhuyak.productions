@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		06B88BF630837AA600F45859 /* MorseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 06B88BF530837AA600F45859 /* MorseCore */; };
 		06B88BF930837AB700F45859 /* MorseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 06B88BF830837AB700F45859 /* MorseCore */; };
+		06D1A7012F3A5B6C00D4E8F1 /* MorseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 06D1A7172F3A5B6C00D4E8F1 /* MorseCore */; };
+		06D1A7022F3A5B6C00D4E8F1 /* MorseLampWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 06D1A7052F3A5B6C00D4E8F1 /* MorseLampWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,12 +28,34 @@
 			remoteGlobalIDString = 0691800C308372C5001E0922;
 			remoteInfo = MorseLamp;
 		};
+		06D1A7032F3A5B6C00D4E8F1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 06918005308372C5001E0922 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 06D1A7102F3A5B6C00D4E8F1;
+			remoteInfo = MorseLampWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		06D1A7042F3A5B6C00D4E8F1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				06D1A7022F3A5B6C00D4E8F1 /* MorseLampWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0691800D308372C5001E0922 /* MorseLamp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MorseLamp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0691801A308372C7001E0922 /* MorseLampTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MorseLampTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		06918024308372C7001E0922 /* MorseLampUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MorseLampUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		06D1A7052F3A5B6C00D4E8F1 /* MorseLampWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MorseLampWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -41,6 +65,13 @@
 				Info.plist,
 			);
 			target = 0691800C308372C5001E0922 /* MorseLamp */;
+		};
+		06D1A7062F3A5B6C00D4E8F1 /* Exceptions for "MorseLampWidgets" folder in "MorseLampWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 06D1A7102F3A5B6C00D4E8F1 /* MorseLampWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -61,6 +92,19 @@
 		06918027308372C7001E0922 /* MorseLampUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MorseLampUITests;
+			sourceTree = "<group>";
+		};
+		06D1A7072F3A5B6C00D4E8F1 /* MorseLampWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				06D1A7062F3A5B6C00D4E8F1 /* Exceptions for "MorseLampWidgets" folder in "MorseLampWidgets" target */,
+			);
+			path = MorseLampWidgets;
+			sourceTree = "<group>";
+		};
+		06D1A7082F3A5B6C00D4E8F1 /* MorseLampShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MorseLampShared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -89,6 +133,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		06D1A7092F3A5B6C00D4E8F1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				06D1A7012F3A5B6C00D4E8F1 /* MorseCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -96,6 +148,8 @@
 			isa = PBXGroup;
 			children = (
 				0691800F308372C5001E0922 /* MorseLamp */,
+				06D1A7082F3A5B6C00D4E8F1 /* MorseLampShared */,
+				06D1A7072F3A5B6C00D4E8F1 /* MorseLampWidgets */,
 				0691801D308372C7001E0922 /* MorseLampTests */,
 				06918027308372C7001E0922 /* MorseLampUITests */,
 				06B88BF730837AB700F45859 /* Frameworks */,
@@ -109,6 +163,7 @@
 				0691800D308372C5001E0922 /* MorseLamp.app */,
 				0691801A308372C7001E0922 /* MorseLampTests.xctest */,
 				06918024308372C7001E0922 /* MorseLampUITests.xctest */,
+				06D1A7052F3A5B6C00D4E8F1 /* MorseLampWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -130,13 +185,16 @@
 				06918009308372C5001E0922 /* Sources */,
 				0691800A308372C5001E0922 /* Frameworks */,
 				0691800B308372C5001E0922 /* Resources */,
+				06D1A7042F3A5B6C00D4E8F1 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				06D1A7132F3A5B6C00D4E8F1 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				0691800F308372C5001E0922 /* MorseLamp */,
+				06D1A7082F3A5B6C00D4E8F1 /* MorseLampShared */,
 			);
 			name = MorseLamp;
 			packageProductDependencies = (
@@ -193,6 +251,30 @@
 			productReference = 06918024308372C7001E0922 /* MorseLampUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		06D1A7102F3A5B6C00D4E8F1 /* MorseLampWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06D1A7162F3A5B6C00D4E8F1 /* Build configuration list for PBXNativeTarget "MorseLampWidgets" */;
+			buildPhases = (
+				06D1A7122F3A5B6C00D4E8F1 /* Sources */,
+				06D1A7092F3A5B6C00D4E8F1 /* Frameworks */,
+				06D1A7112F3A5B6C00D4E8F1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				06D1A7072F3A5B6C00D4E8F1 /* MorseLampWidgets */,
+				06D1A7082F3A5B6C00D4E8F1 /* MorseLampShared */,
+			);
+			name = MorseLampWidgets;
+			packageProductDependencies = (
+				06D1A7172F3A5B6C00D4E8F1 /* MorseCore */,
+			);
+			productName = MorseLampWidgets;
+			productReference = 06D1A7052F3A5B6C00D4E8F1 /* MorseLampWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -213,6 +295,9 @@
 					06918023308372C7001E0922 = {
 						CreatedOnToolsVersion = 26.6;
 						TestTargetID = 0691800C308372C5001E0922;
+					};
+					06D1A7102F3A5B6C00D4E8F1 = {
+						CreatedOnToolsVersion = 26.6;
 					};
 				};
 			};
@@ -236,6 +321,7 @@
 				0691800C308372C5001E0922 /* MorseLamp */,
 				06918019308372C7001E0922 /* MorseLampTests */,
 				06918023308372C7001E0922 /* MorseLampUITests */,
+				06D1A7102F3A5B6C00D4E8F1 /* MorseLampWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -256,6 +342,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		06918022308372C7001E0922 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06D1A7112F3A5B6C00D4E8F1 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -286,6 +379,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		06D1A7122F3A5B6C00D4E8F1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -298,6 +398,11 @@
 			isa = PBXTargetDependency;
 			target = 0691800C308372C5001E0922 /* MorseLamp */;
 			targetProxy = 06918025308372C7001E0922 /* PBXContainerItemProxy */;
+		};
+		06D1A7132F3A5B6C00D4E8F1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 06D1A7102F3A5B6C00D4E8F1 /* MorseLampWidgets */;
+			targetProxy = 06D1A7032F3A5B6C00D4E8F1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -593,6 +698,72 @@
 			};
 			name = Release;
 		};
+		06D1A7142F3A5B6C00D4E8F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = N3Q2P5QY22;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MorseLampWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Morse Lamp";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = productions.huyakhuyak.MorseLamp.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
+		06D1A7152F3A5B6C00D4E8F1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = N3Q2P5QY22;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MorseLampWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Morse Lamp";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = productions.huyakhuyak.MorseLamp.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -632,6 +803,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		06D1A7162F3A5B6C00D4E8F1 /* Build configuration list for PBXNativeTarget "MorseLampWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06D1A7142F3A5B6C00D4E8F1 /* Debug */,
+				06D1A7152F3A5B6C00D4E8F1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -647,6 +827,11 @@
 			productName = MorseCore;
 		};
 		06B88BF830837AB700F45859 /* MorseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 06B88BF430837AA600F45859 /* XCLocalSwiftPackageReference "Packages/MorseCore" */;
+			productName = MorseCore;
+		};
+		06D1A7172F3A5B6C00D4E8F1 /* MorseCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 06B88BF430837AA600F45859 /* XCLocalSwiftPackageReference "Packages/MorseCore" */;
 			productName = MorseCore;

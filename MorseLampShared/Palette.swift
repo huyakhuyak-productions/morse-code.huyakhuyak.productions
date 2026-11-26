@@ -2,7 +2,7 @@ import MorseCore
 import SwiftUI
 
 /// The spec's colour tokens for one appearance.
-struct Palette: Equatable, Sendable {
+nonisolated struct Palette: Equatable, Sendable {
     let bg: Color
     let fg: Color
     let fgDim: Color
@@ -56,7 +56,7 @@ struct Palette: Equatable, Sendable {
     }
 }
 
-extension Color {
+nonisolated extension Color {
     /// `Color(hex: 0x3D5BFF)`, opaque sRGB.
     init(hex: UInt32) {
         self.init(

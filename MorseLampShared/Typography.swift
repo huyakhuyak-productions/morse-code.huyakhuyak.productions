@@ -3,7 +3,7 @@ import os
 import SwiftUI
 
 /// Archivo, bundled: Black for glyphs and cells, SemiBold for buttons and titles, Medium for the rest.
-enum LampFont {
+nonisolated enum LampFont {
     static let names = (black: "Archivo-Black", semiBold: "Archivo-SemiBold", medium: "Archivo-Medium")
 
     private static let logger = Logger(subsystem: LampLog.subsystem, category: "fonts")

@@ -34,4 +34,29 @@ struct BundleTests {
         let uses = try #require(Bundle.main.infoDictionary?["ITSAppUsesNonExemptEncryption"] as? Bool)
         #expect(uses == false)
     }
+
+    @Test func supportsLiveActivities() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true)
+    }
+
+    /// App Store Connect rejects an extension whose version numbers differ from its app's.
+    @Test func widgetExtensionIsEmbeddedWithMatchingVersions() throws {
+        let folder = try #require(Bundle.main.builtInPlugInsURL)
+        let widget = try #require(Bundle(url: folder.appendingPathComponent("MorseLampWidgets.appex")))
+        #expect(widget.bundleIdentifier == "productions.huyakhuyak.MorseLamp.Widgets")
+        for key in ["CFBundleVersion", "CFBundleShortVersionString"] {
+            let ours = try #require(Bundle.main.object(forInfoDictionaryKey: key) as? String)
+            #expect(widget.object(forInfoDictionaryKey: key) as? String == ours, "\(key)")
+        }
+        let point = (widget.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])?["NSExtensionPointIdentifier"] as? String
+        #expect(point == "com.apple.widgetkit-extension")
+    }
+
+    /// The extension draws with the app's typeface, so it needs its own copies of the fonts.
+    @Test func widgetExtensionCarriesTheFonts() throws {
+        let folder = try #require(Bundle.main.builtInPlugInsURL)
+        let widget = try #require(Bundle(url: folder.appendingPathComponent("MorseLampWidgets.appex")))
+        let fonts = (widget.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []).map(\.lastPathComponent).sorted()
+        #expect(fonts == ["Archivo-Black.ttf", "Archivo-Medium.ttf", "Archivo-SemiBold.ttf"])
+    }
 }
