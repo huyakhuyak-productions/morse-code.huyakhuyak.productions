@@ -18,7 +18,8 @@ final class ScreenshotUITests: XCTestCase {
         directory = URL(fileURLWithPath: dir, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         app = XCUIApplication()
-        app.launchArguments = arguments + ["--silent-audio", "--rng-seed", "7"]
+        // A fixed day, so the header shows the same streak and count on every retake.
+        app.launchArguments = arguments + ["--silent-audio", "--rng-seed", "7", "--now", "2026-11-24T12:00:00"]
         app.launch()
     }
 
@@ -30,7 +31,7 @@ final class ScreenshotUITests: XCTestCase {
 
     @MainActor
     func testKeying() throws {
-        try launch(["--fixture", "tenUnlocked"])
+        try launch(["--fixture", "goalAlmostMet"])
         app.buttons["Key"].tap()
         XCTAssertTrue(app.staticTexts["target"].waitForExistence(timeout: 5))
         try shoot("keying")
@@ -38,7 +39,7 @@ final class ScreenshotUITests: XCTestCase {
 
     @MainActor
     func testListening() throws {
-        try launch(["--fixture", "tenUnlocked"])
+        try launch(["--fixture", "goalAlmostMet"])
         app.buttons["Listen"].tap()
         XCTAssertTrue(app.buttons["Answer K"].waitForExistence(timeout: 5))
         try shoot("listening")
@@ -46,7 +47,7 @@ final class ScreenshotUITests: XCTestCase {
 
     @MainActor
     func testHome() throws {
-        try launch(["--fixture", "tenUnlocked"])
+        try launch(["--fixture", "goalAlmostMet"])
         XCTAssertTrue(app.buttons["Key"].waitForExistence(timeout: 5))
         try shoot("home")
     }
@@ -67,7 +68,7 @@ final class ScreenshotUITests: XCTestCase {
 
     @MainActor
     func testSettings() throws {
-        try launch(["--fixture", "tenUnlocked"])
+        try launch(["--fixture", "goalAlmostMet"])
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.buttons["Play sample"].waitForExistence(timeout: 5))
         try shoot("settings")
