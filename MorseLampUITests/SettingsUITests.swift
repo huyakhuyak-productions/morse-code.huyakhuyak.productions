@@ -87,4 +87,30 @@ final class SettingsUITests: XCTestCase {
         let expectation = XCTNSPredicateExpectation(predicate: gone, object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
+
+    /// The goal size changes the meter at once. Lowering it under today's count meets the day,
+    /// and a met day stays met when the goal goes back up.
+    @MainActor
+    func testGoalChangeUpdatesHomeMeter() {
+        launch(["--fixture", "goalAlmostMet", "--now", "2026-11-24T12:00:00", "--silent-audio"])
+        let meter = app.staticTexts["daily-meter"]
+        XCTAssertTrue(meter.waitForExistence(timeout: 5))
+        XCTAssertEqual(meter.label, "29 of 30 today, 4 days")
+
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Correct answers a day, in either drill."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["30"].isSelected)
+        app.buttons["60"].tap()
+        app.buttons["back"].tap()
+        XCTAssertTrue(meter.waitForExistence(timeout: 5))
+        XCTAssertEqual(meter.label, "29 of 60 today, 4 days")
+
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["15"].waitForExistence(timeout: 5))
+        app.buttons["15"].tap()
+        app.buttons["60"].tap()
+        app.buttons["back"].tap()
+        XCTAssertTrue(meter.waitForExistence(timeout: 5))
+        XCTAssertEqual(meter.label, "Daily goal done, 5 days")
+    }
 }

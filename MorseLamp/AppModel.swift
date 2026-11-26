@@ -94,6 +94,14 @@ final class AppModel {
         state.days.add(on: today, goal: state.settings.dailyGoal.rawValue)
     }
 
+    /// The goal size changed: a day that already has enough answers is met at once. A day that
+    /// was met under the old goal stays met.
+    func goalChanged() {
+        refreshDay()
+        state.days.apply(goal: state.settings.dailyGoal.rawValue, on: today)
+        save()
+    }
+
     /// Moves to a new day when the wall clock has: the meter starts again and old days are
     /// tidied away. Does nothing while the day is the same.
     func refreshDay() {

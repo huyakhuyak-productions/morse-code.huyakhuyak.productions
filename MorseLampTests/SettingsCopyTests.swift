@@ -24,4 +24,9 @@ struct SettingsCopyTests {
         #expect(SettingsCopy.resetTitle == "Reset all progress?")
         #expect(SettingsCopy.resetMessage == "This locks everything except K and M and clears your streak.")
     }
+
+    @Test func goalCopy() {
+        #expect(DailyGoal.allCases.map(SettingsCopy.goalLabel) == ["15", "30", "60"])
+        #expect(SettingsCopy.goalExplanation == "Correct answers a day, in either drill.")
+    }
 }

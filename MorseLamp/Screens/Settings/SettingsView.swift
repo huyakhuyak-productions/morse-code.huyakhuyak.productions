@@ -27,6 +27,11 @@ nonisolated enum SettingsCopy {
         }
     }
 
+    static func goalLabel(_ goal: DailyGoal) -> String {
+        "\(goal.rawValue)"
+    }
+
+    static let goalExplanation = "Correct answers a day, in either drill."
     static let speedExplanation = "15 or above trains your ear best"
     static let showsCodesExplanation = "Off is how Morse is taught: hear a letter before you see it."
     static let relearnTitle = "Relearn my rhythm?"
@@ -35,7 +40,7 @@ nonisolated enum SettingsCopy {
     static let resetMessage = "This locks everything except K and M and clears your streak."
 }
 
-/// Five groups of custom controls bound straight to the saved settings. Every change saves.
+/// Six groups of custom controls bound straight to the saved settings. Every change saves.
 struct SettingsView: View {
     private enum Focus: Hashable { case relearn, reset }
 
@@ -54,6 +59,10 @@ struct SettingsView: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
+                    group("Daily goal") {
+                        LampSegmented("Goal", selection: $app.state.settings.dailyGoal, label: SettingsCopy.goalLabel)
+                        explanation(SettingsCopy.goalExplanation)
+                    }
                     group("Keying") {
                         LampSwitch("Strict timing", isOn: $app.state.settings.strictTiming)
                         PrimaryButton("Relearn my rhythm", role: .muted) { confirmingRelearn = true }
@@ -134,6 +143,9 @@ struct SettingsView: View {
         }
         .onChange(of: app.state.settings.pace) { _, _ in
             app.refreshUnlock()
+        }
+        .onChange(of: app.state.settings.dailyGoal) { _, _ in
+            app.goalChanged()
         }
         .confirmSheet(
             isPresented: $confirmingRelearn,

@@ -254,4 +254,26 @@ struct AppModelTests {
     @Test func olderFixturesHaveNoDayHistory() {
         #expect(makeApp(fixture: "tenUnlocked").state.days == DayLog())
     }
+
+    @Test func loweringTheGoalMeetsToday() {
+        let m = makeApp(fixture: "tenUnlocked")
+        for _ in 0..<20 { m.record("K", .keying, correct: true) }
+        m.state.settings.dailyGoal = .short
+        m.goalChanged()
+        #expect(m.daily == DailyStatus(count: 20, goal: 15, isMet: true, streak: 1))
+    }
+
+    @Test func raisingTheGoalKeepsAMetDay() {
+        let m = makeApp(fixture: "goalMet")
+        m.state.settings.dailyGoal = .long
+        m.goalChanged()
+        #expect(m.daily == DailyStatus(count: 30, goal: 60, isMet: true, streak: 5))
+    }
+
+    @Test func raisingTheGoalOnAnOpenDayLeavesItOpen() {
+        let m = makeApp(fixture: "goalAlmostMet")
+        m.state.settings.dailyGoal = .long
+        m.goalChanged()
+        #expect(m.daily == DailyStatus(count: 29, goal: 60, isMet: false, streak: 4))
+    }
 }
