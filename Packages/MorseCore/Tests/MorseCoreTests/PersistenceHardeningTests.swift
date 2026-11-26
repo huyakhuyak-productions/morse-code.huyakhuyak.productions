@@ -59,3 +59,32 @@ private func decodeProgress(_ json: String) throws -> LearnerProgress {
     let missing = try JSONDecoder().decode(DitEstimator.self, from: Data("{}".utf8))
     #expect(missing.dit == DitEstimator.initial)
 }
+
+@Test func dayLogDropsBadKeysAndNegativeCounts() throws {
+    let json = #"{"version":1,"days":{"2026-11-24":{"count":12,"met":false},"nonsense":{"count":3,"met":true},"2026-11-23":{"count":-4,"met":true},"2026-11-22":{}}}"#
+    let log = try JSONDecoder().decode(DayLog.self, from: Data(json.utf8))
+    #expect(log.count(on: DayKey("2026-11-24")!) == 12)
+    #expect(log.count(on: DayKey("2026-11-23")!) == 0)
+    #expect(log.isMet(on: DayKey("2026-11-23")!))
+    #expect(log.count(on: DayKey("2026-11-22")!) == 0)
+    #expect(!log.isMet(on: DayKey("2026-11-22")!))
+}
+
+@Test func dayLogDecodesFromAnEmptyObject() throws {
+    #expect(try JSONDecoder().decode(DayLog.self, from: Data("{}".utf8)) == DayLog())
+}
+
+@Test func dayLogSurvivesAMalformedDay() throws {
+    let json = #"{"days":{"2026-11-24":"twelve","2026-11-23":{"count":5,"met":false}}}"#
+    let log = try JSONDecoder().decode(DayLog.self, from: Data(json.utf8))
+    #expect(log.count(on: DayKey("2026-11-24")!) == 0)
+    #expect(log.count(on: DayKey("2026-11-23")!) == 5)
+}
+
+@Test func dayLogRoundTrips() throws {
+    var log = DayLog()
+    log.add(on: DayKey("2026-11-24")!, goal: 1)
+    log.add(on: DayKey("2026-11-23")!, goal: 5)
+    let data = try JSONEncoder().encode(log)
+    #expect(try JSONDecoder().decode(DayLog.self, from: data) == log)
+}

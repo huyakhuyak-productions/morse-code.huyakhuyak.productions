@@ -91,3 +91,28 @@ private func met(_ log: inout DayLog, _ day: DayKey, goal: Int = 3) {
     met(&log, d.advanced(by: 2))
     #expect(log.streak(asOf: d) == 1)
 }
+
+@Test func pruningKeepsSixtyDaysAndTheLiveRun() {
+    var log = DayLog()
+    for back in 0..<90 { met(&log, d.advanced(by: -back)) }
+    met(&log, d.advanced(by: -200))
+    log.prune(asOf: d)
+    #expect(log.streak(asOf: d) == 90)
+    #expect(log.count(on: d.advanced(by: -200)) == 0)
+}
+
+@Test func pruningDropsOldDaysOutsideTheRun() {
+    var log = DayLog()
+    met(&log, d.advanced(by: -61))
+    met(&log, d.advanced(by: -59))
+    log.prune(asOf: d)
+    #expect(log.count(on: d.advanced(by: -61)) == 0)
+    #expect(log.count(on: d.advanced(by: -59)) == 3)
+}
+
+@Test func pruningKeepsDaysDatedAfterToday() {
+    var log = DayLog()
+    met(&log, d.advanced(by: 3))
+    log.prune(asOf: d)
+    #expect(log.count(on: d.advanced(by: 3)) == 3)
+}

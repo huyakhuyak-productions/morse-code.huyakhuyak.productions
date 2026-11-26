@@ -146,3 +146,58 @@ public struct DayLog: Equatable, Sendable {
         return length
     }
 }
+
+extension DayLog {
+    /// Days older than this are forgotten unless the current streak still runs through them.
+    public static let retainedDays = 60
+
+    /// Drops days the app no longer needs. Days dated after `today` stay: a clock that was
+    /// set forward and back again must not lose them.
+    public mutating func prune(asOf today: DayKey) {
+        let runStart = today.ordinal - streak(asOf: today)
+        let oldestKept = min(today.ordinal - Self.retainedDays + 1, runStart)
+        days = days.filter { $0.key.ordinal >= oldestKept }
+    }
+}
+
+extension DayLog: Codable {
+    static let formatVersion = 1
+
+    private enum CodingKeys: String, CodingKey { case version, days }
+
+    /// Reads what it can. A day with a bad key or a bad value is dropped, a negative count
+    /// becomes zero, and a missing or unreadable `days` gives an empty log.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let stored = (try? container.decodeIfPresent([String: LossyEntry].self, forKey: .days)) ?? [:]
+        for (text, lossy) in stored {
+            guard let key = DayKey(text), let entry = lossy.entry, entry.count > 0 || entry.met else { continue }
+            days[key] = entry
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Self.formatVersion, forKey: .version)
+        let stored = Dictionary(uniqueKeysWithValues: days.map { ($0.key.description, StoredEntry(count: $0.value.count, met: $0.value.met)) })
+        try container.encode(stored, forKey: .days)
+    }
+
+    private struct StoredEntry: Codable {
+        var count: Int?
+        var met: Bool?
+    }
+
+    /// Never throws, so one unreadable day cannot fail the dictionary it sits in.
+    private struct LossyEntry: Decodable {
+        let entry: Entry?
+
+        init(from decoder: any Decoder) {
+            guard let stored = try? StoredEntry(from: decoder) else {
+                entry = nil
+                return
+            }
+            entry = Entry(count: max(0, stored.count ?? 0), met: stored.met ?? false)
+        }
+    }
+}
