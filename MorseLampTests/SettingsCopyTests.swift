@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import MorseCore
 @testable import MorseLamp
@@ -28,5 +29,13 @@ struct SettingsCopyTests {
     @Test func goalCopy() {
         #expect(DailyGoal.allCases.map(SettingsCopy.goalLabel) == ["15", "30", "60"])
         #expect(SettingsCopy.goalExplanation == "Correct answers a day, in either drill.")
+    }
+
+    @Test func reminderCopy() {
+        #expect(SettingsCopy.reminderExplanation == "One notification a day, only while the goal is open.")
+        #expect(SettingsCopy.reminderDenied == "Notifications are off for Morse Lamp in iOS Settings.")
+        let british = Locale(identifier: "en_GB")
+        #expect(SettingsCopy.reminderTime(1140, locale: british) == "19:00")
+        #expect(SettingsCopy.reminderTime(375, locale: british) == "6:15")
     }
 }

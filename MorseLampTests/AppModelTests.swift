@@ -90,12 +90,12 @@ struct AppModelTests {
 
     private static let day = DayKey("2026-11-24")!
 
-    private static let kyiv = TimeZone(identifier: "Europe/Kyiv")!
+    static let kyiv = TimeZone(identifier: "Europe/Kyiv")!
 
     /// Noon on 24 November 2026 in Kyiv.
-    private static let noon = ISO8601DateFormatter().date(from: "2026-11-24T10:00:00Z")!
+    static let noon = ISO8601DateFormatter().date(from: "2026-11-24T10:00:00Z")!
 
-    private func makeApp(fixture: String, clock: WallClock? = nil, reminders: (any ReminderScheduling)? = nil) -> AppModel {
+    func makeApp(fixture: String, clock: WallClock? = nil, reminders: (any ReminderScheduling)? = nil) -> AppModel {
         AppModel(
             store: MemoryStateStore(),
             launch: .init(arguments: ["MorseLamp", "--fixture", fixture]),
@@ -366,14 +366,57 @@ struct AppModelTests {
     }
 }
 
+extension AppModelTests {
+    @Test func turningOnAsksOnceAndSchedules() async {
+        let recorder = RecordingReminders(.undetermined)
+        let m = makeApp(fixture: "goalAlmostMet", reminders: recorder)
+        await m.setReminder(true)
+        #expect(m.state.settings.reminderOn)
+        #expect(m.reminderAuthorization == .authorized)
+        #expect(recorder.plans.last?.count == 14)
+    }
+
+    @Test func refusingTheSystemPromptTurnsTheSwitchBackOff() async {
+        let recorder = RecordingReminders(.undetermined, grants: false)
+        let m = makeApp(fixture: "goalAlmostMet", reminders: recorder)
+        await m.setReminder(true)
+        #expect(!m.state.settings.reminderOn)
+        #expect(m.reminderAuthorization == .denied)
+        #expect(recorder.plans.last == [])
+    }
+
+    /// Denied earlier in iOS Settings: the switch stays on so the screen can show the way back.
+    @Test func turningOnWhileDeniedKeepsTheIntent() async {
+        let recorder = RecordingReminders(.denied)
+        let m = makeApp(fixture: "goalAlmostMet", reminders: recorder)
+        await m.setReminder(true)
+        #expect(m.state.settings.reminderOn)
+        #expect(m.reminderAuthorization == .denied)
+        #expect(recorder.plans.last == [])
+    }
+
+    @Test func turningOffClearsThePlan() async {
+        let recorder = RecordingReminders(.authorized)
+        let m = makeApp(fixture: "goalAlmostMet", reminders: recorder)
+        await m.setReminder(true)
+        await m.setReminder(false)
+        #expect(!m.state.settings.reminderOn)
+        #expect(recorder.plans.last == [])
+    }
+}
+
 /// Stands in for the notification centre and keeps every plan it was handed.
 final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
     private let lock = NSLock()
     private var status: ReminderAuthorization
     private var recorded: [[ReminderRequest]] = []
 
-    init(_ status: ReminderAuthorization) {
+    private let grants: Bool
+
+    /// `grants: false` is a learner who taps "Don't Allow" on the system prompt.
+    init(_ status: ReminderAuthorization, grants: Bool = true) {
         self.status = status
+        self.grants = grants
     }
 
     var plans: [[ReminderRequest]] { lock.withLock { recorded } }
@@ -382,7 +425,7 @@ final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
 
     func requestAuthorization() async -> Bool {
         lock.withLock {
-            if status == .undetermined { status = .authorized }
+            if status == .undetermined { status = grants ? .authorized : .denied }
             return status == .authorized
         }
     }

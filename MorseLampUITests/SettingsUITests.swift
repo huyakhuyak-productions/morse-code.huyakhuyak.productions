@@ -113,4 +113,31 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(meter.waitForExistence(timeout: 5))
         XCTAssertEqual(meter.label, "Daily goal done, 5 days")
     }
+
+    @MainActor
+    func testReminderSwitchRevealsTime() {
+        launch(["--fixture", "tenUnlocked", "--silent-audio", "--reminders", "authorized", "--screen", "settings"])
+        let reminder = app.switches["Daily reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
+        XCTAssertEqual(reminder.value as? String, "off")
+        XCTAssertFalse(app.descendants(matching: .any)["Remind at"].exists)
+        reminder.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Remind at"].waitForExistence(timeout: 3))
+        XCTAssertEqual(reminder.value as? String, "on")
+        XCTAssertFalse(app.buttons["Open iOS Settings"].exists)
+        reminder.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Remind at"].waitForNonExistence(timeout: 3))
+    }
+
+    /// Notifications were refused in iOS Settings: the screen says so and offers the way back.
+    @MainActor
+    func testDeniedShowsRouteToIOSSettings() {
+        launch(["--fixture", "tenUnlocked", "--silent-audio", "--reminders", "denied", "--screen", "settings"])
+        let reminder = app.switches["Daily reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
+        reminder.tap()
+        XCTAssertTrue(app.staticTexts["Notifications are off for Morse Lamp in iOS Settings."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Open iOS Settings"].exists)
+        XCTAssertEqual(reminder.value as? String, "on")
+    }
 }

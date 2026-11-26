@@ -127,6 +127,20 @@ final class AppModel {
         await reminders.replaceAll(with: requests)
     }
 
+    /// Turns the daily reminder on or off. Turning it on asks iOS for permission the first time;
+    /// a refusal leaves it off. If notifications were refused earlier the switch stays on, so
+    /// Settings can show the way to iOS Settings.
+    func setReminder(_ on: Bool) async {
+        var allowed = true
+        if on, await reminders.authorization() == .undetermined {
+            allowed = await reminders.requestAuthorization()
+        }
+        state.settings.reminderOn = on && allowed
+        save()
+        scheduleSync()
+        await pendingSync?.value
+    }
+
     /// Queues a sync behind any that is still running, so plans reach iOS in the order they were made.
     func scheduleSync() {
         let previous = pendingSync

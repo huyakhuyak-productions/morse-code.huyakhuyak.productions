@@ -32,6 +32,19 @@ nonisolated enum SettingsCopy {
     }
 
     static let goalExplanation = "Correct answers a day, in either drill."
+    static let reminderExplanation = "One notification a day, only while the goal is open."
+    static let reminderDenied = "Notifications are off for Morse Lamp in iOS Settings."
+
+    /// Minutes after midnight as the locale writes a time: "19:00" or "7:00 PM".
+    static func reminderTime(_ minutes: Int, locale: Locale = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let moment = calendar.date(from: DateComponents(year: 2001, month: 1, day: 1, hour: minutes / 60, minute: minutes % 60)) ?? .now
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.timeZone = .gmt
+        style.locale = locale
+        return moment.formatted(style)
+    }
     static let speedExplanation = "15 or above trains your ear best"
     static let showsCodesExplanation = "Off is how Morse is taught: hear a letter before you see it."
     static let relearnTitle = "Relearn my rhythm?"
@@ -52,6 +65,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         @Bindable var app = app
@@ -62,7 +76,28 @@ struct SettingsView: View {
                     group("Daily goal") {
                         LampSegmented("Goal", selection: $app.state.settings.dailyGoal, label: SettingsCopy.goalLabel)
                         explanation(SettingsCopy.goalExplanation)
+                        LampSwitch("Daily reminder", explanation: SettingsCopy.reminderExplanation, isOn: reminderOn)
+                        if app.state.settings.reminderOn {
+                            LampSlider(
+                                "Remind at", value: reminderMinutes, in: 360...1380, step: 15,
+                                format: { SettingsCopy.reminderTime(Int($0.rounded())) },
+                                onRelease: { app.scheduleSync() }
+                            )
+                            .transition(.opacity)
+                            if app.reminderAuthorization == .denied {
+                                // The switch cannot fix this one: only iOS Settings can, so the way there is a button.
+                                VStack(alignment: .leading, spacing: 12) {
+                                    explanation(SettingsCopy.reminderDenied)
+                                    PrimaryButton("Open iOS Settings", role: .muted) {
+                                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                                    }
+                                }
+                                .transition(.opacity)
+                            }
+                        }
                     }
+                    .animation(.lamp(0.2), value: app.state.settings.reminderOn)
+                    .animation(.lamp(0.2), value: app.reminderAuthorization)
                     group("Keying") {
                         LampSwitch("Strict timing", isOn: $app.state.settings.strictTiming)
                         PrimaryButton("Relearn my rhythm", role: .muted) { confirmingRelearn = true }
@@ -207,6 +242,25 @@ struct SettingsView: View {
             .font(LampFont.body(14, relativeTo: .footnote))
             .foregroundStyle(palette.fgDim)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Moves the switch at once, then asks iOS if it has to. A refusal turns it back off.
+    private var reminderOn: Binding<Bool> {
+        Binding(
+            get: { app.state.settings.reminderOn },
+            set: { on in
+                app.state.settings.reminderOn = on
+                Task { await app.setReminder(on) }
+            }
+        )
+    }
+
+    /// The slider works in Double; the setting is whole minutes after midnight.
+    private var reminderMinutes: Binding<Double> {
+        Binding(
+            get: { Double(app.state.settings.reminderMinutes) },
+            set: { app.state.settings.reminderMinutes = Int($0.rounded()) }
+        )
     }
 
     /// The slider works in Double; the setting is whole words per minute.
