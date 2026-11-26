@@ -1,8 +1,9 @@
 # Morse Lamp
 
-Personal iPhone Morse trainer. SwiftUI, iOS 26, Swift 6. Two targets: the app
-(`MorseLamp/`) and the pure logic package (`Packages/MorseCore`: codes, timing,
-progression, pickers, playback schedules). Unit tests use Swift Testing, UI tests use XCTest.
+Personal iPhone Morse trainer. SwiftUI, iOS 26, Swift 6. The app (`MorseLamp/`), its widget
+extension (`MorseLampWidgets/`, the daily goal Live Activity), the folder both compile
+(`MorseLampShared/`) and the pure logic package (`Packages/MorseCore`: codes, timing,
+progression, pickers, playback schedules, the day log). Unit tests use Swift Testing, UI tests use XCTest.
 
 ## Build and test
 
@@ -19,8 +20,14 @@ xcodebuild test -project MorseLamp.xcodeproj -scheme MorseLamp \
 - Do not edit source files while an `xcodebuild` run is in progress: the synchronized groups
   pick new files up at build time and a half-written test breaks the run.
 - Launch arguments for tests and screenshots live in `MorseLamp/LaunchConfiguration.swift`:
-  `--fixture <fresh|aboutToUnlock|tenUnlocked|listeningBehind|complete>`, `--screen <keying|listening|settings|controls>`,
-  `--first-target <char>`, `--rng-seed <n>`, `--silent-audio`, `--reset-state`.
+  `--fixture <fresh|aboutToUnlock|tenUnlocked|listeningBehind|complete|goalAlmostMet|goalMet|streakBroken>`,
+  `--screen <keying|listening|settings|controls>`, `--first-target <char>`, `--rng-seed <n>`,
+  `--silent-audio`, `--reset-state`, `--now <2026-11-24T18:59:30>` (local time; the clock keeps
+  running from there) and `--reminders <undetermined|authorized|denied>` (a scripted notification
+  permission). The three goal fixtures are dated from `--now`, so pass both.
+- A launch with `--fixture` or `--reset-state` gets `NullReminders` (reports itself denied, so the
+  reminder offer never shows) and `NullGoalActivity`: a test run leaves no notifications and no
+  Live Activity on the simulator. A UI test that needs the offer or the switch passes `--reminders`.
 
 ## Concurrency
 
@@ -55,6 +62,42 @@ system threads (audio render block, haptic engine handlers) must be `@Sendable`.
   the swipe; without that, the touch recogniser SwiftUI leaves behind after a dismissed Lamp sheet
   claims the touch and the swipe is dead until the next push.
 
+## Daily goal
+
+- `AppModel.record(_:_:correct:)` is the only way a scored answer enters the app. It logs the
+  letter and, for a correct answer on an unlocked letter, adds 1 to today. Drills never call
+  `progress.log` themselves, or the day count drifts from scoring.
+- A day is the phone's local Gregorian date at the moment of the answer (`WallClock`, `DayKey`).
+  The streak is strict; an open today does not break a streak alive through yesterday. `met` is
+  stored per day and never taken back by a later goal change. `DayLog.prune` counts its 60 days
+  back from the newest logged day, not from today, so a clock set forward and back costs nothing.
+- Time comes from `AppModel.clock`, never `Date.now`, in anything that decides a day. The day rolls
+  over on `record`, on a midnight timer, on becoming active and on the three system time notices.
+- Reminders (`MorseLamp/Reminders/`): `ReminderPlanner` is pure, `SystemReminders` talks to
+  `UNUserNotificationCenter`. Every sync goes through `AppModel.scheduleSync()`, a serial queue
+  (`pendingSync`); a direct `syncReminders()` can interleave with a queued sync and leave the union
+  of two plans. `replaceAll` adds before it removes, so a sync cut short never empties the schedule.
+- A notification trigger must carry bare date parts. Parts with a `calendar` attached pin the
+  trigger to the time zone it was made in (checked: 19:00 Kyiv stayed 17:00 UTC after the zone
+  changed). `SystemReminders.fireTime` writes the year in the device's calendar for that reason.
+- Live Activity (`GoalActivity.swift`, `MorseLampWidgets/`): scheduled on the device with
+  `Activity.request(... start:)` and `pushType: nil`. Found by trying it on the simulator: a
+  scheduled activity is listed as `.pending`; ending it cancels it; a second request leaves two;
+  `update` on a pending activity changes nothing. So `apply` ends and requests again when a pending
+  activity's content changed, and that happens on scene phase `.inactive`, the last moment a
+  request is allowed. Background syncs leave the activity alone.
+- No double alert: the day the activity covers gets no notification (`activityDay`). If Live
+  Activities are off or the request fails, that day keeps its notification.
+- Known limits: nothing can end the activity at midnight while the app is suspended (it reads
+  "Day over" once stale); iOS ends a Live Activity 8 hours after it starts; the start alert cannot
+  be silenced; only the next reminder day gets an activity.
+- `ActivityKit` values are not sendable: `SystemGoalActivity`'s methods are `@concurrent`.
+- The extension is added by hand in `project.pbxproj` (ids `06D1A7..`). `MorseLampShared/` is a
+  synchronized folder listed in both targets, so a file dropped there compiles into both; its types
+  are `nonisolated`, because only the app has `MainActor` as default isolation. The extension
+  registers the fonts itself. Its `CURRENT_PROJECT_VERSION` and `MARKETING_VERSION` must equal the
+  app's (`BundleTests` checks; `agvtool next-version -all` bumps both).
+
 ## Audio
 
 One `ToneEngine` is shared by the home sheet, both drills and Settings. Drills start it on
@@ -83,8 +126,8 @@ the project), commits `🔖 Build <n>`, archives for `generic/platform=iOS` into
 `$TMPDIR/MorseLamp-<n>.xcarchive`, and exports with `scripts/ExportOptions.plist`
 (`app-store-connect`, `destination upload`). `--dry-run` prints the commands. It authenticates
 with the Apple ID signed into Xcode; if that fails, export `ASC_KEY_PATH` (a `.p8` kept outside
-the repo), `ASC_KEY_ID` and `ASC_ISSUER_ID` and run it again. Marketing version is `1.0` until
-the owner raises it by hand. The App Store Connect record (id 6824568488) is named
+the repo), `ASC_KEY_ID` and `ASC_ISSUER_ID` and run it again. Marketing version is `1.1`, raised by
+hand in every target's build settings at once. The App Store Connect record (id 6824568488) is named
 "Morse Lamp: Learn Morse Code" because "Morse Lamp" was taken; the bundle display name stays
 "Morse Lamp", and `web/src/lib/site.ts` carries the id for the Smart App Banner meta.
 
