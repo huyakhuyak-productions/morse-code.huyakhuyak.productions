@@ -30,6 +30,7 @@ final class AppModel {
     @ObservationIgnored var rng: AnyRandomNumberGenerator
 
     private let logger = Logger(subsystem: LampLog.subsystem, category: "model")
+    @ObservationIgnored private var midnightTask: Task<Void, Never>?
 
     init(store: any StateStore, launch: LaunchConfiguration, clock: WallClock? = nil) {
         self.store = store
@@ -56,6 +57,7 @@ final class AppModel {
                 state = AppState()
             }
         }
+        state.days.prune(asOf: today)
         refreshUnlock()
     }
 
@@ -86,9 +88,39 @@ final class AppModel {
     /// The one way a scored answer enters the app: it updates the letter's record and, when
     /// correct, today's count. Saving stays with the caller, which has more state to settle.
     func record(_ character: Character, _ skill: Skill, correct: Bool) {
+        refreshDay()
         let logged = state.progress.log(character, skill, correct: correct, rule: rule)
         guard logged, correct else { return }
         state.days.add(on: today, goal: state.settings.dailyGoal.rawValue)
+    }
+
+    /// Moves to a new day when the wall clock has: the meter starts again and old days are
+    /// tidied away. Does nothing while the day is the same.
+    func refreshDay() {
+        let now = clock.today()
+        guard now != today else { return }
+        today = now
+        state.days.prune(asOf: now)
+        save()
+    }
+
+    /// Keeps a timer armed for the next local midnight, so an open app rolls over by itself.
+    /// A changed clock or time zone is caught separately, by the system's notification.
+    func watchForMidnight() {
+        midnightTask?.cancel()
+        midnightTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let wait = self?.secondsUntilMidnight() else { return }
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
+                self?.refreshDay()
+            }
+        }
+    }
+
+    /// A touch past midnight, so the day has changed by the time the timer fires.
+    private func secondsUntilMidnight() -> Double {
+        max(0, clock.nextMidnight().timeIntervalSince(clock.now())) + 0.05
     }
 
     /// Automatic means choices until ten characters are unlocked, then the keyboard.

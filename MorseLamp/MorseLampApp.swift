@@ -67,6 +67,12 @@ private struct RootView: View {
         .environment(\.palette, Palette.resolve(colorScheme))
         .lampDynamicTypeCap()
         .onAppear(perform: openRequestedScreen)
+        .task { model.watchForMidnight() }
+        // Midnight, a changed clock and a changed time zone all arrive here.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            model.refreshDay()
+            model.watchForMidnight()
+        }
     }
 
     private func openRequestedScreen() {

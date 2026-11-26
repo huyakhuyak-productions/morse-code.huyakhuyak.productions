@@ -142,4 +142,76 @@ struct AppModelTests {
         #expect(m.daily.count == 31)
         #expect(m.daily.fraction == 1)
     }
+
+    /// A clock the test can move.
+    private final class Hands: @unchecked Sendable {
+        var date: Date
+        init(_ date: Date) { self.date = date }
+    }
+
+    private func movableClock(_ hands: Hands) -> WallClock {
+        let zone = Self.kyiv
+        return WallClock(now: { hands.date }, timeZone: { zone })
+    }
+
+    @Test func answerAfterMidnightLandsOnTheNewDay() {
+        // 23:59 on the 24th in Kyiv.
+        let hands = Hands(ISO8601DateFormatter().date(from: "2026-11-24T21:59:00Z")!)
+        let m = makeApp(fixture: "tenUnlocked", clock: movableClock(hands))
+        m.record("K", .keying, correct: true)
+        hands.date = hands.date.addingTimeInterval(120)
+        m.record("K", .keying, correct: true)
+        #expect(m.today == DayKey("2026-11-25"))
+        #expect(m.daily.count == 1)
+        #expect(m.state.days.count(on: DayKey("2026-11-24")!) == 1)
+    }
+
+    @Test func meterDropsToZeroOnRefreshDay() {
+        let hands = Hands(ISO8601DateFormatter().date(from: "2026-11-24T21:59:00Z")!)
+        let store = MemoryStateStore()
+        let m = AppModel(store: store, launch: .init(arguments: ["MorseLamp", "--fixture", "tenUnlocked"]), clock: movableClock(hands))
+        m.record("K", .keying, correct: true)
+        let savesBefore = store.saved.count
+        m.refreshDay()
+        #expect(store.saved.count == savesBefore)  // same day: nothing to do
+        hands.date = hands.date.addingTimeInterval(120)
+        m.refreshDay()
+        #expect(m.daily.count == 0)
+        #expect(store.saved.count == savesBefore + 1)
+    }
+
+    @Test func refreshDayPrunes() {
+        let hands = Hands(Self.noon)
+        let m = makeApp(fixture: "tenUnlocked", clock: movableClock(hands))
+        let old = DayKey("2026-11-24")!.advanced(by: -200)
+        m.state.days.add(on: old, goal: 1)
+        hands.date = hands.date.addingTimeInterval(24 * 3600)
+        m.refreshDay()
+        #expect(m.state.days.count(on: old) == 0)
+    }
+
+    /// Most days the app is closed before midnight, so tidying has to happen at launch too.
+    @Test func launchPrunesOldDays() throws {
+        let old = DayKey("2026-11-24")!.advanced(by: -200)
+        var saved = AppState()
+        saved.days.add(on: old, goal: 1)
+        saved.days.add(on: DayKey("2026-11-23")!, goal: 1)
+        let store = MemoryStateStore()
+        try store.save(saved)
+        let m = AppModel(store: store, launch: .init(arguments: ["MorseLamp"]), clock: .fixed(Self.noon, timeZone: Self.kyiv))
+        #expect(m.state.days.count(on: old) == 0)
+        #expect(m.daily.streak == 1)
+    }
+
+    @Test func midnightTimerRollsTheDayOver() async throws {
+        // Half a second before midnight on the 24th in Kyiv, on a clock that keeps running.
+        let start = ISO8601DateFormatter().date(from: "2026-11-24T21:59:59Z")!.addingTimeInterval(0.5)
+        let m = makeApp(fixture: "tenUnlocked", clock: .running(from: start, timeZone: Self.kyiv))
+        m.record("K", .keying, correct: true)
+        m.watchForMidnight()
+        #expect(m.today == DayKey("2026-11-24"))
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(m.today == DayKey("2026-11-25"))
+        #expect(m.daily.count == 0)
+    }
 }
