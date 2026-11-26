@@ -32,7 +32,7 @@ nonisolated enum SettingsCopy {
     static let relearnTitle = "Relearn my rhythm?"
     static let relearnMessage = "The key will measure your dot length again from your next matched characters."
     static let resetTitle = "Reset all progress?"
-    static let resetMessage = "This locks everything except K and M."
+    static let resetMessage = "This locks everything except K and M and clears your streak."
 }
 
 /// Five groups of custom controls bound straight to the saved settings. Every change saves.

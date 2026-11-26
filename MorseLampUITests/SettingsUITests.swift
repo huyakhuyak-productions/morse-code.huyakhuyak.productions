@@ -43,7 +43,7 @@ final class SettingsUITests: XCTestCase {
         reset.tap()
         let title = app.staticTexts["Reset all progress?"]
         XCTAssertTrue(title.waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["This locks everything except K and M."].exists)
+        XCTAssertTrue(app.staticTexts["This locks everything except K and M and clears your streak."].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(waitForDisappearance(of: title))
         reset.tap()

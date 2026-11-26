@@ -149,9 +149,11 @@ final class AppModel {
         save()
     }
 
-    /// Back to K and M, with the rhythm forgotten, no guided rounds or nudges pending and the first-run hints back.
+    /// Back to K and M, with the rhythm forgotten, the streak gone, no guided rounds or nudges
+    /// pending and the first-run hints back. Settings and the reminder choices stay.
     func resetProgress() {
         state.progress.reset()
+        state.days = DayLog()
         state.estimator = DitEstimator()
         state.guided = nil
         state.nudges = []

@@ -214,4 +214,20 @@ struct AppModelTests {
         #expect(m.today == DayKey("2026-11-25"))
         #expect(m.daily.count == 0)
     }
+
+    @Test func resetClearsTheDayLogAndKeepsTheReminderChoices() {
+        let m = makeApp(fixture: "tenUnlocked")
+        m.state.settings.dailyGoal = .short
+        m.state.settings.reminderOn = true
+        m.state.settings.reminderMinutes = 480
+        m.state.reminderAsked = true
+        for _ in 0..<15 { m.record("K", .keying, correct: true) }
+        #expect(m.daily.streak == 1)
+        m.resetProgress()
+        #expect(m.state.days == DayLog())
+        #expect(m.daily == DailyStatus(count: 0, goal: 15, isMet: false, streak: 0))
+        #expect(m.state.settings.reminderOn)
+        #expect(m.state.settings.reminderMinutes == 480)
+        #expect(m.state.reminderAsked)
+    }
 }

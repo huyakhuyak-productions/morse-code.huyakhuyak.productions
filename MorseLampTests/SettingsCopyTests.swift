@@ -19,4 +19,9 @@ struct SettingsCopyTests {
         #expect(SettingsCopy.paceExplanation(.standard) == "The Koch 90% rule, trimmed for one tap at a time.")
         #expect(SettingsCopy.paceExplanation(.strict) == "Each letter seasons for 20 rounds in both skills first.")
     }
+
+    @Test func resetCopy() {
+        #expect(SettingsCopy.resetTitle == "Reset all progress?")
+        #expect(SettingsCopy.resetMessage == "This locks everything except K and M and clears your streak.")
+    }
 }
