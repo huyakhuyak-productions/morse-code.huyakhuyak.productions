@@ -151,11 +151,14 @@ extension DayLog {
     /// Days older than this are forgotten unless the current streak still runs through them.
     public static let retainedDays = 60
 
-    /// Drops days the app no longer needs. Days dated after `today` stay: a clock that was
-    /// set forward and back again must not lose them.
+    /// Drops days the app no longer needs. The window is measured from the newest day logged
+    /// up to `today`, not from `today` itself: a clock that jumps forward and comes back must not
+    /// cost a long streak, and days dated after `today` stay for the same reason. The price is
+    /// that a run the learner has abandoned lingers until the next answer.
     public mutating func prune(asOf today: DayKey) {
-        let runStart = today.ordinal - streak(asOf: today)
-        let oldestKept = min(today.ordinal - Self.retainedDays + 1, runStart)
+        guard let anchor = days.keys.filter({ $0 <= today }).max() else { return }
+        let runStart = anchor.ordinal - streak(asOf: anchor)
+        let oldestKept = min(anchor.ordinal - Self.retainedDays + 1, runStart)
         days = days.filter { $0.key.ordinal >= oldestKept }
     }
 }
@@ -190,6 +193,9 @@ extension DayLog: Codable {
 
     /// Never throws, so one unreadable day cannot fail the dictionary it sits in.
     private struct LossyEntry: Decodable {
+        /// Far beyond any real day, and far enough from the integer limit that adding to it is safe.
+        static let largestCount = 1_000_000
+
         let entry: Entry?
 
         init(from decoder: any Decoder) {
@@ -197,7 +203,7 @@ extension DayLog: Codable {
                 entry = nil
                 return
             }
-            entry = Entry(count: max(0, stored.count ?? 0), met: stored.met ?? false)
+            entry = Entry(count: min(Self.largestCount, max(0, stored.count ?? 0)), met: stored.met ?? false)
         }
     }
 }

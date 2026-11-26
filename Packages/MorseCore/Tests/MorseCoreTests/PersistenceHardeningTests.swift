@@ -88,3 +88,21 @@ private func decodeProgress(_ json: String) throws -> LearnerProgress {
     let data = try JSONEncoder().encode(log)
     #expect(try JSONDecoder().decode(DayLog.self, from: data) == log)
 }
+
+@Test func dayLogSurvivesDaysOfTheWrongShape() throws {
+    #expect(try JSONDecoder().decode(DayLog.self, from: Data(#"{"version":1,"days":7}"#.utf8)) == DayLog())
+    let json = #"{"days":{"2026-11-24":null,"2026-11-23":{"count":1.5},"2026-11-22":{"count":4}}}"#
+    let log = try JSONDecoder().decode(DayLog.self, from: Data(json.utf8))
+    #expect(log.count(on: DayKey("2026-11-24")!) == 0)
+    #expect(log.count(on: DayKey("2026-11-23")!) == 0)
+    #expect(log.count(on: DayKey("2026-11-22")!) == 4)
+}
+
+/// A count at the integer limit would trap on the next answer, on every launch.
+@Test func dayLogClampsAnAbsurdCount() throws {
+    let json = #"{"days":{"2026-11-24":{"count":9223372036854775807,"met":true}}}"#
+    var log = try JSONDecoder().decode(DayLog.self, from: Data(json.utf8))
+    #expect(log.count(on: DayKey("2026-11-24")!) == 1_000_000)
+    log.add(on: DayKey("2026-11-24")!, goal: 30)
+    #expect(log.count(on: DayKey("2026-11-24")!) == 1_000_001)
+}

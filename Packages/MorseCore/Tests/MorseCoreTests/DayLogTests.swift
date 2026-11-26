@@ -101,8 +101,10 @@ private func met(_ log: inout DayLog, _ day: DayKey, goal: Int = 3) {
     #expect(log.count(on: d.advanced(by: -200)) == 0)
 }
 
+/// The window is counted back from the newest logged day, which here is today.
 @Test func pruningDropsOldDaysOutsideTheRun() {
     var log = DayLog()
+    log.add(on: d, goal: 3)
     met(&log, d.advanced(by: -61))
     met(&log, d.advanced(by: -59))
     log.prune(asOf: d)
@@ -115,4 +117,58 @@ private func met(_ log: inout DayLog, _ day: DayKey, goal: Int = 3) {
     met(&log, d.advanced(by: 3))
     log.prune(asOf: d)
     #expect(log.count(on: d.advanced(by: 3)) == 3)
+}
+
+// MARK: Review hardening
+
+@Test func dayKeyFollowsTheCenturyLeapRules() {
+    #expect(DayKey(year: 2100, month: 2, day: 29) == nil)
+    #expect(DayKey(year: 1900, month: 2, day: 29) == nil)
+    #expect(DayKey(year: 2000, month: 2, day: 29) != nil)
+    #expect(DayKey("2100-02-28")!.advanced(by: 1) == DayKey("2100-03-01"))
+    #expect(DayKey("2000-02-28")!.advanced(by: 1) == DayKey("2000-02-29"))
+    #expect(DayKey(ordinal: -1) == DayKey("1969-12-31"))
+}
+
+@Test func ordinalsRoundTripAcrossFourCenturies() {
+    var previous = DayKey(ordinal: -80_001)
+    for ordinal in -80_000...80_000 {
+        let key = DayKey(ordinal: ordinal)
+        #expect(key.ordinal == ordinal)
+        #expect(DayKey(year: key.year, month: key.month, day: key.day) == key)
+        #expect(previous < key)
+        previous = key
+    }
+}
+
+@Test func pruningKeepsExactlySixtyDays() {
+    var log = DayLog()
+    log.add(on: d, goal: 30)
+    met(&log, d.advanced(by: -59))
+    met(&log, d.advanced(by: -60))
+    log.prune(asOf: d)
+    #expect(log.count(on: d.advanced(by: -59)) == 3)
+    #expect(log.count(on: d.advanced(by: -60)) == 0)
+}
+
+@Test func pruningKeepsARunThatEndedYesterday() {
+    var log = DayLog()
+    for back in 1...90 { met(&log, d.advanced(by: -back)) }
+    log.prune(asOf: d)
+    #expect(log.streak(asOf: d) == 90)
+}
+
+/// A clock set a few days forward, pruned there, then set back: the long streak must still be whole.
+@Test func pruningSurvivesAClockSetForward() {
+    var log = DayLog()
+    for back in 1...90 { met(&log, d.advanced(by: -back)) }
+    log.prune(asOf: d.advanced(by: 3))
+    #expect(log.streak(asOf: d) == 90)
+}
+
+@Test func pruningSurvivesAClockSetFarForward() {
+    var log = DayLog()
+    met(&log, d)
+    log.prune(asOf: d.advanced(by: 400))
+    #expect(log.count(on: d) == 3)
 }
