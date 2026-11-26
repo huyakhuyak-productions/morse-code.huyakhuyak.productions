@@ -14,7 +14,7 @@ Key it, hear it, unlock it
 
 ## Promotional text
 
-Key a letter, hear it back, and watch the alphabet unlock one character at a time. No streaks, no nagging. Just a quiet skill you pick up in spare moments.
+Key a letter, hear it back, and watch the alphabet unlock one character at a time. A daily goal, a streak, and one optional reminder keep you coming back.
 
 ## Description
 
@@ -24,7 +24,9 @@ Two drills. In keying, the app shows a character and you tap it out on one big p
 
 The alphabet arrives Koch-style. You start with K and M, drill only what you have unlocked, and when your set is solid the next character is revealed as a sound before you see its shape. All 26 letters and 10 digits, digits mixed in along the way. Weak characters come up more often, quietly. An optional strict timing mode also checks your dah length and gaps.
 
-No accounts, no tracking, no ads, no notifications. The app never connects to the internet and works entirely offline. Sound is optional: the lamp and haptics carry the signal when the volume is down.
+A daily goal keeps it going: 15, 30 or 60 correct answers a day, and a streak that counts the days you made it. If you want one, a single reminder and a Lock Screen count appear at the hour you choose, and only on days the goal is still open.
+
+No accounts, no tracking, no ads. The reminder is off until you turn it on and is scheduled by the phone itself. The app never connects to the internet and works entirely offline. Sound is optional: the lamp and haptics carry the signal when the volume is down.
 
 ## Keywords
 
@@ -63,6 +65,15 @@ them kept in App Review Information > Notes. The attachment there is the screen 
 5. No regional differences. It works the same everywhere.
 
 6. Not a regulated industry and no third-party material. Morse code is a public standard, and all art, sound and code are mine.
+```
+
+
+### Added for 1.1
+
+Append this to the notes when 1.1 is submitted:
+
+```text
+New in 1.1: a daily goal with a streak, an optional daily reminder and a Live Activity. The reminder is off by default; the app asks for notification permission only after the user turns it on or accepts the in-app offer. Reminders are local notifications scheduled on the device. The Live Activity is started and updated on the device with ActivityKit; the app has no push entitlement and no server. To see it: Settings > Daily reminder on, allow notifications, set "Remind at" to a few minutes ahead, lock the phone.
 ```
 
 ## Submission

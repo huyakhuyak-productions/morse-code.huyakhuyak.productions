@@ -4,8 +4,8 @@
 
 A personal iPhone app for learning Morse code in idle minutes. You key letters on one
 big paddle, listen to patterns and name them, and unlock the alphabet one character at a
-time. No accounts, no streaks, no nagging: progress lives on the phone and shows itself
-only when you look.
+time. A daily goal, a strict streak and one optional reminder bring you back. No accounts
+and no tracking: progress lives on the phone.
 
 ## How it works
 
