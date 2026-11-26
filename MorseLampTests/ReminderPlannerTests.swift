@@ -100,7 +100,8 @@ struct ReminderPlannerTests {
         let denied = ScriptedReminders(.denied)
         #expect(await denied.requestAuthorization() == false)
         #expect(await denied.authorization() == .denied)
-        #expect(await NullReminders().authorization() == .undetermined)
+        // The silent service reports itself as refused, so a fixture launch never offers reminders.
+        #expect(await NullReminders().authorization() == .denied)
         #expect(await NullReminders().requestAuthorization() == false)
     }
 }

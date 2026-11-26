@@ -31,4 +31,11 @@ struct DailyCopyTests {
         #expect(DailyStatus(count: 30, goal: 60, isMet: false, streak: 5).fraction == 0.5)
         #expect(DailyStatus(count: 90, goal: 60, isMet: false, streak: 0).fraction == 1)
     }
+
+    @Test func reminderOfferCopy() {
+        #expect(ReminderOfferCopy.title == "Same time tomorrow?")
+        #expect(ReminderOfferCopy.message == "One reminder a day, only while the goal is open. Change it in Settings.")
+        #expect(ReminderOfferCopy.accept == "Remind me")
+        #expect(ReminderOfferCopy.decline == "Not now")
+    }
 }

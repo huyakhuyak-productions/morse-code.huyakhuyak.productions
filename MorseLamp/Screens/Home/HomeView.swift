@@ -7,6 +7,7 @@ struct HomeView: View {
 
     @State private var showingSheet = false
     @State private var sheetCharacter: Character = "K"
+    @State private var showingReminderOffer = false
     @AccessibilityFocusState private var focusedCell: Character?
 
     @Environment(AppModel.self) private var model
@@ -85,6 +86,16 @@ struct HomeView: View {
         }) { character in
             path.append(.keying(practice: character))
         })
+        .lampPresentation(isPresented: $showingReminderOffer, onDismiss: { model.closeReminderOffer() }) {
+            ReminderOfferSheet(isPresented: $showingReminderOffer) {
+                Task { await model.acceptReminderOffer() }
+            }
+        }
+        // Runs each time Home comes on screen, so the offer follows the drill that met the goal.
+        .task {
+            await model.syncReminders()
+            if model.isReminderOfferDue, !showingSheet { showingReminderOffer = true }
+        }
     }
 }
 

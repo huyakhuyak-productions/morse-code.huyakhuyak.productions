@@ -24,9 +24,10 @@ nonisolated protocol ReminderScheduling: Sendable {
     func replaceAll(with requests: [ReminderRequest]) async
 }
 
-/// Schedules nothing and never asks. For fixtures, so a test run cannot leave notifications behind.
+/// Schedules nothing and never asks. For fixtures, so a test run cannot leave notifications
+/// behind. It reports itself as refused, so nothing offers a reminder it could not deliver.
 nonisolated struct NullReminders: ReminderScheduling {
-    func authorization() async -> ReminderAuthorization { .undetermined }
+    func authorization() async -> ReminderAuthorization { .denied }
     func requestAuthorization() async -> Bool { false }
     func replaceAll(with requests: [ReminderRequest]) async {}
 }

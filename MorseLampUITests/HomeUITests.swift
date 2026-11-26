@@ -127,4 +127,49 @@ final class HomeUITests: XCTestCase {
     func testMetDayReadsDone() {
         XCTAssertEqual(launchOnADay(fixture: "goalMet").label, "Daily goal done, 5 days")
     }
+
+    // MARK: Reminder offer
+
+    @MainActor
+    private func launchWithTheOffer() {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture", "goalMet", "--silent-audio", "--now", "2026-11-24T12:00:00", "--reminders", "undetermined"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Same time tomorrow?"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testOfferSheetTurnsRemindersOn() {
+        launchWithTheOffer()
+        app.buttons["Remind me"].tap()
+        XCTAssertTrue(app.staticTexts["Same time tomorrow?"].waitForNonExistence(timeout: 3))
+        app.buttons["Settings"].tap()
+        let reminder = app.switches["Daily reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
+        XCTAssertEqual(reminder.value as? String, "on")
+    }
+
+    @MainActor
+    func testNotNowNeverAsksAgain() {
+        launchWithTheOffer()
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(app.staticTexts["Same time tomorrow?"].waitForNonExistence(timeout: 3))
+        app.buttons["Settings"].tap()
+        let reminder = app.switches["Daily reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
+        XCTAssertEqual(reminder.value as? String, "off")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.staticTexts["daily-meter"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Same time tomorrow?"].waitForExistence(timeout: 2))
+    }
+
+    /// A launch without a scripted permission never offers: tests and screenshots stay clear of the sheet.
+    @MainActor
+    func testFixtureWithoutScriptedPermissionShowsNoOffer() {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture", "goalMet", "--silent-audio", "--now", "2026-11-24T12:00:00"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["daily-meter"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Same time tomorrow?"].waitForExistence(timeout: 2))
+    }
 }

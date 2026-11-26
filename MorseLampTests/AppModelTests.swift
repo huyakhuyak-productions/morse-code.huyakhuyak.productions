@@ -416,6 +416,55 @@ extension AppModelTests {
     }
 }
 
+extension AppModelTests {
+    private func offerApp(fixture: String, _ status: ReminderAuthorization) async -> AppModel {
+        let m = makeApp(fixture: fixture, reminders: RecordingReminders(status))
+        await m.syncReminders()
+        return m
+    }
+
+    @Test func offerWaitsForTheFirstMetDay() async {
+        #expect(await !offerApp(fixture: "tenUnlocked", .undetermined).isReminderOfferDue)
+        // Any met day will do, not only today: this fixture met its goal on the four days before.
+        #expect(await offerApp(fixture: "goalAlmostMet", .undetermined).isReminderOfferDue)
+        #expect(await offerApp(fixture: "goalMet", .undetermined).isReminderOfferDue)
+    }
+
+    @Test func offerIsMadeOnlyOnce() async {
+        let store = MemoryStateStore()
+        let m = AppModel(
+            store: store, launch: .init(arguments: ["MorseLamp", "--fixture", "goalMet"]),
+            clock: .fixed(Self.noon, timeZone: Self.kyiv), reminders: RecordingReminders(.undetermined)
+        )
+        await m.syncReminders()
+        #expect(m.isReminderOfferDue)
+        m.closeReminderOffer()
+        #expect(!m.isReminderOfferDue)
+        #expect(store.saved.last?.reminderAsked == true)
+        #expect(!m.state.settings.reminderOn)
+    }
+
+    @Test func offerIsNotMadeWhenIOSHasAlreadyAnswered() async {
+        #expect(await !offerApp(fixture: "goalMet", .denied).isReminderOfferDue)
+        #expect(await !offerApp(fixture: "goalMet", .authorized).isReminderOfferDue)
+    }
+
+    @Test func offerIsNotMadeWhenRemindersAreAlreadyOn() async {
+        let m = await offerApp(fixture: "goalMet", .undetermined)
+        m.state.settings.reminderOn = true
+        #expect(!m.isReminderOfferDue)
+    }
+
+    @Test func acceptingTheOfferTurnsRemindersOn() async {
+        let m = await offerApp(fixture: "goalMet", .undetermined)
+        await m.acceptReminderOffer()
+        #expect(m.state.settings.reminderOn)
+        #expect(m.state.reminderAsked)
+        #expect(m.reminderAuthorization == .authorized)
+        #expect(!m.isReminderOfferDue)
+    }
+}
+
 /// Stands in for the notification centre and keeps every plan it was handed.
 final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
     private let lock = NSLock()

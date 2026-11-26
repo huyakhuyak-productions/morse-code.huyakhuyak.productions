@@ -141,6 +141,26 @@ final class AppModel {
         await pendingSync?.value
     }
 
+    /// Home should offer reminders: the learner has finished a day, has not been asked, has not
+    /// turned them on, and iOS has not been asked either.
+    var isReminderOfferDue: Bool {
+        !state.reminderAsked && !state.settings.reminderOn && state.days.hasMetAnyDay
+            && reminderAuthorization == .undetermined
+    }
+
+    /// The learner took the offer: on to the system's permission prompt.
+    func acceptReminderOffer() async {
+        state.reminderAsked = true
+        await setReminder(true)
+    }
+
+    /// The offer left the screen, answered or dismissed. It is never made again; the switch in
+    /// Settings is the way back.
+    func closeReminderOffer() {
+        state.reminderAsked = true
+        save()
+    }
+
     /// Queues a sync behind any that is still running, so plans reach iOS in the order they were made.
     func scheduleSync() {
         let previous = pendingSync
