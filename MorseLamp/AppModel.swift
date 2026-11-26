@@ -17,6 +17,12 @@ final class AppModel {
     let clock: WallClock
     /// The day the learner is in, on the device's own calendar.
     private(set) var today: DayKey
+    /// The notification centre, a scripted one under `--reminders`, or a silent one for fixtures.
+    let reminders: any ReminderScheduling
+    /// What iOS said about notifications the last time the reminders were synced.
+    private(set) var reminderAuthorization = ReminderAuthorization.undetermined
+    /// The latest reminder sync, for callers that need to wait for it.
+    @ObservationIgnored private(set) var pendingSync: Task<Void, Never>?
     /// The real engine, or the silent one under `--silent-audio`.
     let tone: any Tone
     let haptics = Haptics()
@@ -32,9 +38,21 @@ final class AppModel {
     private let logger = Logger(subsystem: LampLog.subsystem, category: "model")
     @ObservationIgnored private var midnightTask: Task<Void, Never>?
 
-    init(store: any StateStore, launch: LaunchConfiguration, clock: WallClock? = nil) {
+    init(store: any StateStore, launch: LaunchConfiguration, clock: WallClock? = nil, reminders: (any ReminderScheduling)? = nil) {
         self.store = store
         self.launch = launch
+        // A launch from a fixture or a wiped state is a test or a screenshot: it must not leave
+        // real notifications behind on the simulator.
+        let staged = launch.fixture != nil || launch.resetState
+        if let reminders {
+            self.reminders = reminders
+        } else if let scripted = launch.reminders {
+            self.reminders = ScriptedReminders(scripted)
+        } else if staged {
+            self.reminders = NullReminders()
+        } else {
+            self.reminders = SystemReminders()
+        }
         let clock = clock ?? launch.now.map { WallClock.running(from: $0, timeZone: .current) } ?? .system
         self.clock = clock
         today = clock.today()
@@ -91,7 +109,45 @@ final class AppModel {
         refreshDay()
         let logged = state.progress.log(character, skill, correct: correct, rule: rule)
         guard logged, correct else { return }
-        state.days.add(on: today, goal: state.settings.dailyGoal.rawValue)
+        let metNow = state.days.add(on: today, goal: state.settings.dailyGoal.rawValue)
+        // Only the answer that meets the goal changes what tomorrow's reminder should say.
+        if metNow { scheduleSync() }
+    }
+
+    // MARK: Reminders
+
+    /// Asks iOS where notifications stand and replaces the scheduled reminders with a fresh plan.
+    func syncReminders() async {
+        let authorization = await reminders.authorization()
+        reminderAuthorization = authorization
+        let requests = ReminderPlanner.plan(
+            log: state.days, today: today, nowMinutes: clock.minutesIntoDay(), settings: state.settings,
+            authorization: authorization, activityDay: nil
+        )
+        await reminders.replaceAll(with: requests)
+    }
+
+    /// Queues a sync behind any that is still running, so plans reach iOS in the order they were made.
+    func scheduleSync() {
+        let previous = pendingSync
+        pendingSync = Task { [weak self] in
+            await previous?.value
+            await self?.syncReminders()
+        }
+    }
+
+    /// The scene is on screen: catch a day that changed while the app was away, and plan again.
+    func sceneBecameActive() {
+        refreshDay()
+        watchForMidnight()
+        scheduleSync()
+    }
+
+    /// The scene left the screen: go quiet, save, and leave reminders that match what was done today.
+    func sceneEnteredBackground() {
+        tone.stop()
+        save()
+        scheduleSync()
     }
 
     /// The goal size changed: a day that already has enough answers is met at once. A day that
@@ -100,6 +156,7 @@ final class AppModel {
         refreshDay()
         state.days.apply(goal: state.settings.dailyGoal.rawValue, on: today)
         save()
+        scheduleSync()
     }
 
     /// Moves to a new day when the wall clock has: the meter starts again and old days are
@@ -110,6 +167,7 @@ final class AppModel {
         today = now
         state.days.prune(asOf: now)
         save()
+        scheduleSync()
     }
 
     /// Keeps a timer armed for the next local midnight, so an open app rolls over by itself.
@@ -168,6 +226,7 @@ final class AppModel {
         state.hasKeyed = false
         state.hasListened = false
         save()
+        scheduleSync()
     }
 
     /// Forget the learned dit length only.

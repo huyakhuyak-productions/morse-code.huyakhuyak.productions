@@ -95,12 +95,21 @@ struct AppModelTests {
     /// Noon on 24 November 2026 in Kyiv.
     private static let noon = ISO8601DateFormatter().date(from: "2026-11-24T10:00:00Z")!
 
-    private func makeApp(fixture: String, clock: WallClock? = nil) -> AppModel {
+    private func makeApp(fixture: String, clock: WallClock? = nil, reminders: (any ReminderScheduling)? = nil) -> AppModel {
         AppModel(
             store: MemoryStateStore(),
             launch: .init(arguments: ["MorseLamp", "--fixture", fixture]),
-            clock: clock ?? .fixed(Self.noon, timeZone: Self.kyiv)
+            clock: clock ?? .fixed(Self.noon, timeZone: Self.kyiv),
+            reminders: reminders
         )
+    }
+
+    /// An app with the reminder switch on and notifications allowed, and the recorder behind it.
+    private func makeReminding(fixture: String, authorization: ReminderAuthorization = .authorized) -> (AppModel, RecordingReminders) {
+        let recorder = RecordingReminders(authorization)
+        let m = makeApp(fixture: fixture, reminders: recorder)
+        m.state.settings.reminderOn = true
+        return (m, recorder)
     }
 
     @Test func correctAnswerCountsTowardToday() {
@@ -275,5 +284,110 @@ struct AppModelTests {
         m.state.settings.dailyGoal = .long
         m.goalChanged()
         #expect(m.daily == DailyStatus(count: 29, goal: 60, isMet: false, streak: 4))
+    }
+
+    // MARK: Reminders
+
+    @Test func backgroundSchedulesWithTheRemainingCount() async {
+        let (m, recorder) = makeReminding(fixture: "goalAlmostMet")
+        m.sceneEnteredBackground()
+        await m.pendingSync?.value
+        #expect(recorder.plans.last?.first == ReminderRequest(id: "goal-2026-11-24", day: Self.day, minutes: 1140, title: "Morse Lamp", body: "1 to go today."))
+        #expect(recorder.plans.last?.count == 14)
+        #expect(m.reminderAuthorization == .authorized)
+    }
+
+    @Test func meetingTheGoalDropsTodaysReminder() async {
+        let (m, recorder) = makeReminding(fixture: "goalAlmostMet")
+        m.record("K", .keying, correct: true)
+        await m.pendingSync?.value
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-25")
+        #expect(recorder.plans.last?.first?.body == "30 answers keeps day 6 going.")
+    }
+
+    @Test func anOrdinaryAnswerDoesNotReschedule() async {
+        let (m, recorder) = makeReminding(fixture: "tenUnlocked")
+        m.record("K", .keying, correct: true)
+        await m.pendingSync?.value
+        #expect(recorder.plans.isEmpty)
+    }
+
+    @Test func resetReschedules() async {
+        let (m, recorder) = makeReminding(fixture: "goalMet")
+        m.resetProgress()
+        await m.pendingSync?.value
+        #expect(recorder.plans.last?.first?.body == "30 to go today.")
+    }
+
+    @Test func changingTheGoalReschedules() async {
+        let (m, recorder) = makeReminding(fixture: "goalAlmostMet")
+        m.state.settings.dailyGoal = .long
+        m.goalChanged()
+        await m.pendingSync?.value
+        #expect(recorder.plans.last?.first?.body == "31 to go today.")
+    }
+
+    @Test func offSchedulesNothing() async {
+        let (m, recorder) = makeReminding(fixture: "goalAlmostMet")
+        m.state.settings.reminderOn = false
+        await m.syncReminders()
+        #expect(recorder.plans.last == [])
+    }
+
+    @Test func deniedSchedulesNothingAndIsRemembered() async {
+        let (m, recorder) = makeReminding(fixture: "goalAlmostMet", authorization: .denied)
+        await m.syncReminders()
+        #expect(recorder.plans.last == [])
+        #expect(m.reminderAuthorization == .denied)
+    }
+
+    /// Suspended overnight: coming back is a new day before any answer is given.
+    @Test func becomingActiveOnANewDayStartsTheMeterAgain() async {
+        let hands = Hands(Self.noon)
+        let recorder = RecordingReminders(.authorized)
+        let m = makeApp(fixture: "goalMet", clock: movableClock(hands), reminders: recorder)
+        m.state.settings.reminderOn = true
+        hands.date = hands.date.addingTimeInterval(24 * 3600)
+        m.sceneBecameActive()
+        await m.pendingSync?.value
+        #expect(m.today == DayKey("2026-11-25"))
+        #expect(m.daily == DailyStatus(count: 0, goal: 30, isMet: false, streak: 5))
+        #expect(recorder.plans.last?.first?.id == "goal-2026-11-25")
+        #expect(recorder.plans.last?.first?.body == "30 to go today.")
+    }
+
+    @Test func fixturesNeverTouchTheSystem() {
+        let m = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", "fresh"]))
+        #expect(m.reminders is NullReminders)
+        let scripted = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", "fresh", "--reminders", "denied"]))
+        #expect(scripted.reminders is ScriptedReminders)
+        let reset = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--reset-state"]))
+        #expect(reset.reminders is NullReminders)
+    }
+}
+
+/// Stands in for the notification centre and keeps every plan it was handed.
+final class RecordingReminders: ReminderScheduling, @unchecked Sendable {
+    private let lock = NSLock()
+    private var status: ReminderAuthorization
+    private var recorded: [[ReminderRequest]] = []
+
+    init(_ status: ReminderAuthorization) {
+        self.status = status
+    }
+
+    var plans: [[ReminderRequest]] { lock.withLock { recorded } }
+
+    func authorization() async -> ReminderAuthorization { lock.withLock { status } }
+
+    func requestAuthorization() async -> Bool {
+        lock.withLock {
+            if status == .undetermined { status = .authorized }
+            return status == .authorized
+        }
+    }
+
+    func replaceAll(with requests: [ReminderRequest]) async {
+        lock.withLock { recorded.append(requests) }
     }
 }

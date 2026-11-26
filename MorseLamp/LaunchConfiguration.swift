@@ -17,6 +17,8 @@ nonisolated struct LaunchConfiguration: Equatable {
     var firstTarget: Character? = nil
     /// Pretend the wall clock read this when the app launched; it keeps running from there.
     var now: Date? = nil
+    /// Answer notification permission from a script instead of the system: "undetermined", "authorized" or "denied".
+    var reminders: ReminderAuthorization? = nil
 }
 
 nonisolated extension LaunchConfiguration {
@@ -33,6 +35,7 @@ nonisolated extension LaunchConfiguration {
             case "--screen": screen = iterator.next()
             case "--first-target": firstTarget = iterator.next().flatMap { $0.count == 1 ? $0.first : nil }
             case "--now": now = iterator.next().flatMap(Self.localTime)
+            case "--reminders": reminders = iterator.next().flatMap { ReminderAuthorization(rawValue: $0) }
             default: continue
             }
         }

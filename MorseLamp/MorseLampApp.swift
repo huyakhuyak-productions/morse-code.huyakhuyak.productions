@@ -25,9 +25,10 @@ struct MorseLampApp: App {
                 .preferredColorScheme(model.state.settings.theme.colorScheme)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
-                model.tone.stop()
-                model.save()
+            switch phase {
+            case .background: model.sceneEnteredBackground()
+            case .active: model.sceneBecameActive()
+            default: break
             }
         }
     }
@@ -67,7 +68,7 @@ private struct RootView: View {
         .environment(\.palette, Palette.resolve(colorScheme))
         .lampDynamicTypeCap()
         .onAppear(perform: openRequestedScreen)
-        .task { model.watchForMidnight() }
+        .task { model.sceneBecameActive() }
         // Midnight, a changed clock and a changed time zone all arrive here.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             model.refreshDay()
