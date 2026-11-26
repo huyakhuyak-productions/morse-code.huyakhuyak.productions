@@ -32,6 +32,8 @@ struct HomeView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityHidden(true)
                 Spacer()
+                DailyMeter(model.daily, style: .full)
+                    .padding(.trailing, 4)
                 Button { path.append(.settings) } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 20, weight: .semibold))

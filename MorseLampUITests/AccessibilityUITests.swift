@@ -20,6 +20,20 @@ final class AccessibilityUITests: XCTestCase {
         }
     }
 
+    /// The same audit with the day's goal met, when the meter reads "Done" in the accent colour.
+    @MainActor
+    func testAccessibilityAuditWithTheGoalMet() throws {
+        for screen in ["home", "keying"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--fixture", "goalMet", "--now", "2026-11-24T12:00:00", "--silent-audio", "--screen", screen, "--first-target", "K"]
+            app.launch()
+            XCTAssertTrue(app.staticTexts["daily-meter"].waitForExistence(timeout: 5), screen)
+            try app.performAccessibilityAudit(for: [.contrast, .dynamicType, .elementDetection, .hitRegion, .sufficientElementDescription]) { issue in
+                Self.isByDesign(issue)
+            }
+        }
+    }
+
     /// The spec fixes two things the Dynamic Type check flags: every text stops growing at xxLarge
     /// ("partially unsupported"), and glyphs (cells, drill targets) do not scale at all. Body text
     /// that does not scale is still a failure.

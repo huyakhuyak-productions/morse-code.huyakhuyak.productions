@@ -95,4 +95,36 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["All 36 unlocked, 2 mastered."].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label ENDSWITH 'unlocks next'")).count, 0)
     }
+
+    // MARK: Daily goal in the header
+
+    @MainActor
+    private func launchOnADay(fixture: String) -> XCUIElement {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture", fixture, "--silent-audio", "--now", "2026-11-24T12:00:00"]
+        app.launch()
+        let meter = app.staticTexts["daily-meter"]
+        XCTAssertTrue(meter.waitForExistence(timeout: 5))
+        return meter
+    }
+
+    @MainActor
+    func testHeaderShowsStreakAndCount() {
+        let meter = launchOnADay(fixture: "goalAlmostMet")
+        XCTAssertEqual(meter.label, "29 of 30 today, 4 days")
+        // The meter sits between the wordmark and the gear, and takes nothing from the gear's target.
+        let gear = app.buttons["settings"]
+        XCTAssertEqual(gear.frame.size, CGSize(width: 44, height: 44))
+        XCTAssertLessThanOrEqual(meter.frame.maxX, gear.frame.minX)
+    }
+
+    @MainActor
+    func testBrokenStreakReadsZeroDays() {
+        XCTAssertEqual(launchOnADay(fixture: "streakBroken").label, "0 of 30 today, 0 days")
+    }
+
+    @MainActor
+    func testMetDayReadsDone() {
+        XCTAssertEqual(launchOnADay(fixture: "goalMet").label, "Daily goal done, 5 days")
+    }
 }
