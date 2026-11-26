@@ -73,6 +73,24 @@ final class AppModel {
         }
     }
 
+    /// Today's count against the goal, and the streak.
+    var daily: DailyStatus {
+        DailyStatus(
+            count: state.days.count(on: today),
+            goal: state.settings.dailyGoal.rawValue,
+            isMet: state.days.isMet(on: today),
+            streak: state.days.streak(asOf: today)
+        )
+    }
+
+    /// The one way a scored answer enters the app: it updates the letter's record and, when
+    /// correct, today's count. Saving stays with the caller, which has more state to settle.
+    func record(_ character: Character, _ skill: Skill, correct: Bool) {
+        let logged = state.progress.log(character, skill, correct: correct, rule: rule)
+        guard logged, correct else { return }
+        state.days.add(on: today, goal: state.settings.dailyGoal.rawValue)
+    }
+
     /// Automatic means choices until ten characters are unlocked, then the keyboard.
     func resolvedAnswerMode() -> AnswerMode {
         switch state.settings.answerMode {

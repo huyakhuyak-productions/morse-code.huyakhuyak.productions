@@ -47,6 +47,7 @@ struct KeyingModelTests {
         #expect(m.phase == .matched)
         #expect(m.status == "\(target)  \(Morse.code(for: target)!.display)")
         #expect(app.state.progress.record(target, .keying).total == 1)
+        #expect(app.daily.count == 1)
         #expect(app.state.hasKeyed)
         try? await Task.sleep(for: .milliseconds(900))
         #expect(m.phase == .keying)
@@ -68,6 +69,7 @@ struct KeyingModelTests {
         key(m, code: Morse.code(for: t)!, dit: 0.1)
         #expect(m.phase == .matched)
         #expect(app.state.progress.record(t, .keying).total == 1)  // the miss was logged, the hinted retry was not
+        #expect(app.daily.count == 0)  // a miss never counts toward today, and neither does the retry it earned
     }
 
     @Test func strictAlmostIsLoggedIncorrect() {
@@ -125,6 +127,7 @@ struct KeyingModelTests {
         #expect(m.mode == .guided("R", remaining: 3))
         key(m, code: Morse.code(for: "R")!, dit: 0.1)
         #expect(app.state.progress.record("R", .keying).total == 0)
+        #expect(app.daily.count == 0)
         #expect(app.state.guided?.remaining == 2)
     }
 

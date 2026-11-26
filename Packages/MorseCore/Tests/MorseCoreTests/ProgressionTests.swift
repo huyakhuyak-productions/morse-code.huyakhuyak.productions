@@ -118,3 +118,12 @@ import Testing
     let data = try JSONEncoder().encode(p)
     #expect(try JSONDecoder().decode(LearnerProgress.self, from: data) == p)
 }
+
+@Test func logReportsWhetherItCounted() {
+    var p = LearnerProgress.initial
+    let rule = UnlockPace.standard.rule
+    let counted = p.log("K", .keying, correct: true, rule: rule)
+    let ignored = p.log("Z", .keying, correct: true, rule: rule)
+    #expect(counted)
+    #expect(!ignored)
+}

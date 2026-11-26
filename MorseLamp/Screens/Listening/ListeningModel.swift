@@ -165,7 +165,7 @@ final class ListeningModel {
             phase = .right
             status = "\(answer)  \(code.display)"
             if shouldLog {
-                app.state.progress.log(answer, .listening, correct: true, rule: app.rule)
+                app.record(answer, .listening, correct: true)
                 if app.state.progress.pendingUnlock, mode == .normal {
                     revealPending = app.state.progress.next
                 }
@@ -178,7 +178,7 @@ final class ListeningModel {
         } else {
             phase = .wrong(picked: picked)
             status = "It was \(answer), not \(picked)."
-            if shouldLog { app.state.progress.log(answer, .listening, correct: false, rule: app.rule) }
+            if shouldLog { app.record(answer, .listening, correct: false) }
             announce(status)
         }
         advanceMode()

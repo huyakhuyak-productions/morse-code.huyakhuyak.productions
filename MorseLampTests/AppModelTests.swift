@@ -85,4 +85,61 @@ struct AppModelTests {
         #expect(m.state.progress.pendingUnlock)
         #expect(m.state.progress.unlockedCount == 2)
     }
+
+    // MARK: Daily goal
+
+    private static let kyiv = TimeZone(identifier: "Europe/Kyiv")!
+
+    /// Noon on 24 November 2026 in Kyiv.
+    private static let noon = ISO8601DateFormatter().date(from: "2026-11-24T10:00:00Z")!
+
+    private func makeApp(fixture: String, clock: WallClock? = nil) -> AppModel {
+        AppModel(
+            store: MemoryStateStore(),
+            launch: .init(arguments: ["MorseLamp", "--fixture", fixture]),
+            clock: clock ?? .fixed(Self.noon, timeZone: Self.kyiv)
+        )
+    }
+
+    @Test func correctAnswerCountsTowardToday() {
+        let m = makeApp(fixture: "tenUnlocked")
+        #expect(m.daily == DailyStatus(count: 0, goal: 30, isMet: false, streak: 0))
+        m.record("K", .keying, correct: true)
+        #expect(m.daily == DailyStatus(count: 1, goal: 30, isMet: false, streak: 0))
+        #expect(m.state.days.count(on: DayKey("2026-11-24")!) == 1)
+        #expect(m.state.progress.record("K", .keying).total == UnlockPace.standard.rule.newestFloor + 1)
+    }
+
+    @Test func missDoesNotCount() {
+        let m = makeApp(fixture: "tenUnlocked")
+        let before = m.state.progress.record("K", .keying).total
+        m.record("K", .keying, correct: false)
+        #expect(m.daily.count == 0)
+        #expect(m.state.progress.record("K", .keying).total == before + 1)
+    }
+
+    @Test func lockedCharacterDoesNotCount() {
+        let m = makeApp(fixture: "fresh")
+        m.record("Z", .listening, correct: true)
+        #expect(m.daily.count == 0)
+    }
+
+    @Test func bothDrillsFillTheSameDay() {
+        let m = makeApp(fixture: "tenUnlocked")
+        m.record("K", .keying, correct: true)
+        m.record("M", .listening, correct: true)
+        #expect(m.daily.count == 2)
+    }
+
+    @Test func thirtiethAnswerMeetsTheGoal() {
+        let m = makeApp(fixture: "tenUnlocked")
+        for _ in 0..<29 { m.record("K", .keying, correct: true) }
+        #expect(!m.daily.isMet)
+        #expect(m.daily.fraction == 29.0 / 30.0)
+        m.record("K", .keying, correct: true)
+        #expect(m.daily == DailyStatus(count: 30, goal: 30, isMet: true, streak: 1))
+        m.record("K", .keying, correct: true)
+        #expect(m.daily.count == 31)
+        #expect(m.daily.fraction == 1)
+    }
 }

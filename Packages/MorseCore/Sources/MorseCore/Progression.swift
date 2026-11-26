@@ -188,15 +188,18 @@ public struct LearnerProgress: Sendable, Equatable, Codable {
 
     /// Logs one attempt. A correct answer that makes the set solid flags the pending unlock.
     /// Only unlocked characters can be drilled, so anything else is ignored rather than
-    /// inflating the set-wide accuracy.
-    public mutating func log(_ character: Character, _ skill: Skill, correct: Bool, rule: UnlockRule) {
-        guard unlocked.contains(character) else { return }
+    /// inflating the set-wide accuracy. Returns whether the attempt was logged, so a caller that
+    /// keeps its own count stays in step with the scoring.
+    @discardableResult
+    public mutating func log(_ character: Character, _ skill: Skill, correct: Bool, rule: UnlockRule) -> Bool {
+        guard unlocked.contains(character) else { return false }
         var rec = record(character, skill)
         rec.append(correct)
         records[Self.key(character, skill)] = rec
         recentAcrossSet.append(correct)
         if recentAcrossSet.count > Self.storedSetWindow { recentAcrossSet.removeFirst(recentAcrossSet.count - Self.storedSetWindow) }
         if correct { refreshPendingUnlock(rule: rule) }
+        return true
     }
 
     /// Flags the pending unlock when the set is solid under `rule`. Never clears it, so a

@@ -193,7 +193,7 @@ final class KeyingModel {
             session.estimator.learn(presses: presses, elements: elements)
             app.state.estimator = session.estimator
             if shouldLog {
-                app.state.progress.log(target, .keying, correct: true, rule: app.rule)
+                app.record(target, .keying, correct: true)
                 if app.state.progress.pendingUnlock, mode == .normal {
                     revealPending = app.state.progress.next
                 }
@@ -209,7 +209,7 @@ final class KeyingModel {
             let element = fault.element == .dash ? "Dash" : "Dot"
             let problem = fault.problem == .tooShort ? "short" : "long"
             status = "Right pattern. \(element) \(fault.ordinal) was too \(problem)."
-            if shouldLog { app.state.progress.log(target, .keying, correct: false, rule: app.rule) }
+            if shouldLog { app.record(target, .keying, correct: false) }
             hintedRetry = true
             announce(status)
         } else {
@@ -217,7 +217,7 @@ final class KeyingModel {
             hint = code
             status = "\(target) is \(code.display)"
             shakeCount += 1
-            if shouldLog { app.state.progress.log(target, .keying, correct: false, rule: app.rule) }
+            if shouldLog { app.record(target, .keying, correct: false) }
             hintedRetry = true
             announce("Missed. \(status)")
         }

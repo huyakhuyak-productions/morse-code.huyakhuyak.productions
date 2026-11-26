@@ -33,6 +33,7 @@ struct ListeningModelTests {
         #expect(m.phase == .right || m.phase == .hold)
         #expect(m.revealedCode == Morse.code(for: answer))
         #expect(app.state.progress.record(answer, .listening).recent == [true])
+        #expect(app.daily.count == 1)
         #expect(app.state.hasListened)
         m.disappear()
     }
@@ -71,6 +72,7 @@ struct ListeningModelTests {
         await m.pick(answer)  // an answer to a sound never heard is not scored
         #expect(app.state.progress.record("K", .listening).total == 0)
         #expect(app.state.progress.record("M", .listening).total == 0)
+        #expect(app.daily.count == 0)
         m.disappear()
     }
 
@@ -82,6 +84,7 @@ struct ListeningModelTests {
         #expect(m.options.contains("R"))
         await m.pick("R")
         #expect(app.state.progress.record("R", .listening).total == 0)
+        #expect(app.daily.count == 0)
         #expect(app.state.guided?.remaining == 2)
         m.disappear()
     }
