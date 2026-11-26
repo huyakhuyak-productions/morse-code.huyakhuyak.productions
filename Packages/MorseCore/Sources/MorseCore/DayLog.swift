@@ -84,3 +84,65 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
         }
     }
 }
+
+/// How many correct answers make a day count. The raw value is the number.
+public enum DailyGoal: Int, Codable, CaseIterable, Sendable {
+    case short = 15
+    case standard = 30
+    case long = 60
+}
+
+/// Correct answers per day, and whether each day reached the goal that was set at the time.
+public struct DayLog: Equatable, Sendable {
+    struct Entry: Equatable, Sendable {
+        var count = 0
+        /// Sticky: once a day is met, a later change of goal never takes it back.
+        var met = false
+    }
+
+    private(set) var days: [DayKey: Entry] = [:]
+
+    public init() {}
+
+    public func count(on day: DayKey) -> Int {
+        days[day]?.count ?? 0
+    }
+
+    public func isMet(on day: DayKey) -> Bool {
+        days[day]?.met ?? false
+    }
+
+    public var hasMetAnyDay: Bool {
+        days.values.contains(where: \.met)
+    }
+
+    /// Adds one answer. True only on the answer that first meets the goal that day.
+    @discardableResult
+    public mutating func add(on day: DayKey, goal: Int) -> Bool {
+        var entry = days[day] ?? Entry()
+        entry.count += 1
+        let meetsNow = !entry.met && entry.count >= goal
+        if meetsNow { entry.met = true }
+        days[day] = entry
+        return meetsNow
+    }
+
+    /// Marks `day` met if its count already reaches `goal`. Never un-meets.
+    public mutating func apply(goal: Int, on day: DayKey) {
+        guard var entry = days[day], !entry.met, entry.count >= goal else { return }
+        entry.met = true
+        days[day] = entry
+    }
+
+    /// Consecutive met days ending today, or ending yesterday while today is still open.
+    /// Days dated after `today` never count.
+    public func streak(asOf today: DayKey) -> Int {
+        var day = isMet(on: today) ? today : today.advanced(by: -1)
+        var length = 0
+        while isMet(on: day) {
+            length += 1
+            day = day.advanced(by: -1)
+        }
+        return length
+    }
+}

@@ -22,3 +22,72 @@ import Testing
     #expect(DayKey(ordinal: 0) == DayKey("1970-01-01"))
     #expect(DayKey("2026-11-24")! < DayKey("2026-11-25")!)
 }
+
+private let d = DayKey("2026-11-24")!
+
+private func met(_ log: inout DayLog, _ day: DayKey, goal: Int = 3) {
+    for _ in 0..<goal { log.add(on: day, goal: goal) }
+}
+
+@Test func addingMeetsTheGoalExactlyOnce() {
+    var log = DayLog()
+    #expect(log.add(on: d, goal: 2) == false)
+    #expect(log.add(on: d, goal: 2) == true)
+    #expect(log.add(on: d, goal: 2) == false)
+    #expect(log.count(on: d) == 3)
+    #expect(log.isMet(on: d))
+    #expect(log.hasMetAnyDay)
+}
+
+@Test func anEmptyLogHasNothingMet() {
+    let log = DayLog()
+    #expect(log.count(on: d) == 0)
+    #expect(!log.isMet(on: d))
+    #expect(!log.hasMetAnyDay)
+    #expect(log.streak(asOf: d) == 0)
+}
+
+@Test func streakCountsConsecutiveMetDays() {
+    var log = DayLog()
+    for back in 0..<5 { met(&log, d.advanced(by: -back)) }
+    #expect(log.streak(asOf: d) == 5)
+}
+
+@Test func todayUnmetKeepsYesterdaysStreak() {
+    var log = DayLog()
+    met(&log, d.advanced(by: -2))
+    met(&log, d.advanced(by: -1))
+    log.add(on: d, goal: 3)
+    #expect(log.streak(asOf: d) == 2)
+}
+
+@Test func aMissedDayResetsToZero() {
+    var log = DayLog()
+    met(&log, d.advanced(by: -3))
+    met(&log, d.advanced(by: -2))
+    #expect(log.streak(asOf: d) == 0)
+}
+
+@Test func raisingTheGoalNeverUnmeetsADay() {
+    var log = DayLog()
+    met(&log, d, goal: 15)
+    log.apply(goal: 60, on: d)
+    #expect(log.isMet(on: d))
+    #expect(log.add(on: d, goal: 60) == false)
+}
+
+@Test func loweringTheGoalCanMeetToday() {
+    var log = DayLog()
+    for _ in 0..<20 { log.add(on: d, goal: 30) }
+    #expect(!log.isMet(on: d))
+    log.apply(goal: 15, on: d)
+    #expect(log.isMet(on: d))
+}
+
+@Test func futureEntriesAreIgnoredByTheStreak() {
+    var log = DayLog()
+    met(&log, d)
+    met(&log, d.advanced(by: 1))
+    met(&log, d.advanced(by: 2))
+    #expect(log.streak(asOf: d) == 1)
+}
