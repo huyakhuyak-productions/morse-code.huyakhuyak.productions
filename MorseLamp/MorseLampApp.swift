@@ -40,18 +40,29 @@ extension MorseLampApp {
     /// Asks iOS for the few seconds the reminder sync needs. Without this the app can be
     /// suspended half way through, and a later kill would leave the schedule as it stood then.
     private func finishRemindersBeforeSuspension() {
-        let application = UIApplication.shared
-        var token = UIBackgroundTaskIdentifier.invalid
-        let finish = {
-            guard token != .invalid else { return }
-            application.endBackgroundTask(token)
-            token = .invalid
-        }
-        token = application.beginBackgroundTask(withName: "reminders", expirationHandler: finish)
+        let hold = BackgroundHold()
+        hold.begin("reminders")
         Task {
             await model.pendingSync?.value
-            finish()
+            hold.end()
         }
+    }
+}
+
+/// A few seconds of running time after the app leaves the screen, given back as soon as the
+/// work is done or when iOS says time is up, whichever comes first.
+@MainActor
+private final class BackgroundHold {
+    private var token = UIBackgroundTaskIdentifier.invalid
+
+    func begin(_ name: String) {
+        token = UIApplication.shared.beginBackgroundTask(withName: name) { [self] in end() }
+    }
+
+    func end() {
+        guard token != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(token)
+        token = .invalid
     }
 }
 
