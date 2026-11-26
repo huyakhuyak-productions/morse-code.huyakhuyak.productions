@@ -22,6 +22,7 @@ final class RevealUITests: XCTestCase {
         paddle.press(forDuration: 0.4)
 
         XCTAssertTrue(app.staticTexts["A new letter. Listen."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["daily-meter"].exists)  // the reveal keeps the drill's top bar, meter included
         XCTAssertTrue(app.staticTexts["Which one was it?"].waitForExistence(timeout: 8))
         let guess = app.buttons["Guess R"]
         XCTAssertTrue(guess.exists)

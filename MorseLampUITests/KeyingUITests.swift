@@ -55,5 +55,20 @@ final class KeyingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 of 36 unlocked, next 60% there"].waitForExistence(timeout: 5))
     }
 
+    /// One answer short of the goal: the count is in the top bar, and the answer that meets it reads done.
+    @MainActor
+    func testMeterTicksAndReadsDone() {
+        launch(["--now", "2026-11-24T12:00:00", "--screen", "keying", "--first-target", "K"], fixture: "goalAlmostMet")
+        let meter = app.staticTexts["daily-meter"]
+        XCTAssertTrue(meter.waitForExistence(timeout: 5))
+        XCTAssertEqual(meter.label, "29 of 30 today")
+        XCTAssertEqual(app.staticTexts["target"].label, "K")
+        key(Self.codes["K"]!)
+        let done = NSPredicate(format: "label == %@", "Daily goal done")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: done, object: meter)], timeout: 5), .completed)
+        XCTAssertEqual(app.buttons.matching(identifier: "back").count, 1)
+        XCTAssertEqual(app.buttons["back"].frame.size, CGSize(width: 44, height: 44))
+    }
+
     private static let codes: [String: String] = ["K": "— · —", "M": "— —"]
 }

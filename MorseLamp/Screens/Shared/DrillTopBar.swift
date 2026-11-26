@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Back chevron, the 36-tick row, and the unlocked count. Shared by both drills.
+/// Back chevron, the 36-tick row, the unlocked count, and today's count at the far end. Shared by both drills.
 struct DrillTopBar: View {
     let unlocked: Int
     let hasNext: Bool
@@ -8,6 +8,7 @@ struct DrillTopBar: View {
     var newestAccent = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
     @Environment(\.palette) private var palette
 
     init(unlocked: Int, hasNext: Bool, nextFraction: Double, newestAccent: Bool = false) {
@@ -36,6 +37,9 @@ struct DrillTopBar: View {
                 .foregroundStyle(palette.fgDim)
                 .frame(minWidth: 24, alignment: .trailing)
                 .accessibilityHidden(true)  // the tick row already says "7 of 36 unlocked"
+            Spacer(minLength: 8)
+            DailyMeter(model.daily, style: .compact)
+                .padding(.trailing, 8)
         }
         .padding(.horizontal, 8)
         // Its own container: without one, a re-render under a dismissing sheet can let the back
