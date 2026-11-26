@@ -46,7 +46,7 @@ final class AppModel {
             rng = AnyRandomNumberGenerator(SystemRandomNumberGenerator())
         }
         if let fixture = launch.fixture.flatMap({ LaunchConfiguration.fixtures[$0] }) {
-            state = fixture()
+            state = fixture(clock.today())
         } else if launch.resetState {
             state = AppState()
         } else {
