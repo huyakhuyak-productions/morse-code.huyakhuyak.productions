@@ -4,12 +4,14 @@ import MorseCore
 @testable import MorseLamp
 
 struct StateStoreTests {
-    @Test func paceDefaultsToStandardAndSurvivesUnknownValues() throws {
-        #expect(Settings().pace == .standard)
+    @Test func paceDefaultsToRelaxedAndSurvivesUnknownValues() throws {
+        #expect(Settings().pace == .relaxed)
         let json = Data(#"{"settings":{"pace":"turbo","wpm":22}}"#.utf8)
         let state = try JSONDecoder().decode(AppState.self, from: json)
-        #expect(state.settings.pace == .standard)
+        #expect(state.settings.pace == .relaxed)
         #expect(state.settings.wpm == 22)
+        let standard = Data(#"{"settings":{"pace":"standard"}}"#.utf8)
+        #expect(try JSONDecoder().decode(AppState.self, from: standard).settings.pace == .standard)
         let strict = Data(#"{"settings":{"pace":"strict"}}"#.utf8)
         #expect(try JSONDecoder().decode(AppState.self, from: strict).settings.pace == .strict)
     }

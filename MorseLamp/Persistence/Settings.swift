@@ -37,7 +37,7 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
     var keyPosition = KeyPosition.bottom
     var showsPreviousLetter = false
     /// How quickly new characters unlock.
-    var pace = UnlockPace.standard
+    var pace = UnlockPace.relaxed
     /// Correct answers that make a day count.
     var dailyGoal = DailyGoal.standard
     /// The learner wants a reminder. Whether iOS allows one is asked each time, never stored.

@@ -132,6 +132,7 @@ nonisolated extension LaunchConfiguration {
     private static func practised(_ progress: LearnerProgress) -> AppState {
         var state = AppState()
         state.progress = progress
+        state.settings.pace = .standard
         state.hasKeyed = true
         state.hasListened = true
         return state

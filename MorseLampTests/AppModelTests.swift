@@ -34,7 +34,8 @@ struct AppModelTests {
         #expect(!s.progress.isSetSolid(UnlockPace.standard.rule))
         s.progress.log("M", .keying, correct: true, rule: UnlockPace.standard.rule)
         #expect(s.progress.pendingUnlock)
-        #expect(AppModel(store: MemoryStateStore(), launch: .init(arguments: [])).rule == UnlockPace.standard.rule)
+        #expect(s.settings.pace == .standard)
+        #expect(AppModel(store: MemoryStateStore(), launch: .init(arguments: [])).rule == UnlockPace.relaxed.rule)
     }
 
     @Test func listeningBehindFixtureIsSixtyPercentThere() {
