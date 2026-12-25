@@ -70,5 +70,45 @@ final class KeyingUITests: XCTestCase {
         XCTAssertEqual(app.buttons["back"].frame.size, CGSize(width: 44, height: 44))
     }
 
+    /// Far more presses than any character has: the readout shrinks and the screen stays where it was.
+    @MainActor
+    func testALongRunOfPressesKeepsTheScreenInPlace() {
+        launch(["--screen", "keying", "--first-target", "K"], fixture: "tenUnlocked")
+        XCTAssertTrue(app.staticTexts["target"].waitForExistence(timeout: 5))
+        let before = placement()
+        let paddle = app.otherElements["Key"]
+        // Three bursts, each inside the silence that would end the character.
+        for _ in 0..<3 { paddle.tap(withNumberOfTaps: 10, numberOfTouches: 1) }
+        let status = app.staticTexts["status"]
+        XCTAssertTrue(status.exists)
+        XCTAssertGreaterThan(status.label.count, 30, "the run was split before it could grow")
+        XCTAssertEqual(placement(), before)
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(status.frame.minX, window.minX)
+        XCTAssertLessThanOrEqual(status.frame.maxX, window.maxX)
+    }
+
+    /// Strict timing draws a press at its real length: a press held for seconds must not widen the screen.
+    @MainActor
+    func testAVeryLongPressKeepsTheScreenInPlace() {
+        launch([], fixture: "tenUnlocked")
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.switches["Strict timing"].waitForExistence(timeout: 5))
+        app.switches["Strict timing"].tap()
+        app.buttons["back"].tap()
+        app.buttons["Key"].tap()
+        XCTAssertTrue(app.staticTexts["target"].waitForExistence(timeout: 5))
+        let before = placement()
+        app.otherElements["Key"].press(forDuration: 4)
+        XCTAssertTrue(app.staticTexts["status"].exists)
+        XCTAssertEqual(placement(), before)
+    }
+
+    /// Where the parts that must never move sit: the back button, the meter and the paddle.
+    @MainActor
+    private func placement() -> [CGRect] {
+        [app.buttons["back"].frame, app.staticTexts["daily-meter"].frame, app.otherElements["Key"].frame]
+    }
+
     private static let codes: [String: String] = ["K": "— · —", "M": "— —"]
 }

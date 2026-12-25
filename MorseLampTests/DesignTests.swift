@@ -55,6 +55,30 @@ struct DesignTests {
         }
     }
 
+    @Test func fittedRowKeepsItsNaturalSizeWhenThereIsRoom() {
+        // K at full scale: dash, dot, dash, one unit apart.
+        #expect(FittedRow.naturalWidth(widths: [48, 16, 48], spacing: 16) == 144)
+        #expect(FittedRow.scale(widths: [48, 16, 48], spacing: 16, available: 370) == 1)
+        #expect(FittedRow.scale(widths: [], spacing: 16, available: 370) == 1)
+    }
+
+    @Test func fittedRowShrinksToTheWidthItIsOffered() {
+        let thirtyDots = Array(repeating: CGFloat(16), count: 30)
+        let scale = FittedRow.scale(widths: thirtyDots, spacing: 16, available: 370)
+        #expect(scale < 1)
+        #expect(abs(FittedRow.naturalWidth(widths: thirtyDots, spacing: 16) * scale - 370) < 0.001)
+        #expect(FittedRow.scale(widths: thirtyDots, spacing: 16, available: 0) == 0)
+        #expect(FittedRow.scale(widths: thirtyDots, spacing: 16, available: -5) == 0)
+    }
+
+    @Test func strictReadoutCapsAPressHeldForSeconds() {
+        #expect(ReadoutMetrics.width(ofPressLasting: 0.11, dit: 0.11) == 16)
+        #expect(ReadoutMetrics.width(ofPressLasting: 0.33, dit: 0.11) == 48)
+        #expect(ReadoutMetrics.width(ofPressLasting: 0.001, dit: 0.11) == 6)
+        #expect(ReadoutMetrics.width(ofPressLasting: 60, dit: 0.11) == 128)
+        #expect(ReadoutMetrics.width(ofPressLasting: 1, dit: 0) == 6)
+    }
+
     private func contrastRatio(_ text: Color, on fill: Color) -> Double {
         let (a, b) = (relativeLuminance(text), relativeLuminance(fill))
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)

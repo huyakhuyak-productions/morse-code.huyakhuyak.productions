@@ -88,6 +88,7 @@ struct KeyingView: View {
                 .accessibilityFocused($promptFocused)
             readout(model)
                 .frame(minHeight: 16)
+                .padding(.horizontal, 16)
                 .padding(.top, 24)
                 .modifier(Shake(trigger: model.shakeCount, enabled: !reduceMotion))
             Group {
@@ -103,7 +104,9 @@ struct KeyingView: View {
             statusLine(model)
                 .font(LampFont.body(17))
                 .foregroundStyle(palette.fg)
+                .multilineTextAlignment(.center)
                 .frame(minHeight: 24)
+                .padding(.horizontal, 24)
                 .padding(.top, 20)
                 .accessibilityIdentifier("status")
             Spacer(minLength: 0)
@@ -125,7 +128,7 @@ struct KeyingView: View {
         if app.state.settings.strictTiming, !model.keyed.isEmpty {
             StrictReadout(elements: model.keyed, presses: model.presses, dit: model.dit, color: color, faultedOrdinal: faultedOrdinal(model.phase))
         } else {
-            CodeView(Code(elements: model.keyed), scale: .full, color: color)
+            KeyedReadout(elements: model.keyed, color: color)
         }
     }
 
@@ -135,7 +138,11 @@ struct KeyingView: View {
         let live = model.phase == .keying && !model.keyed.isEmpty
         return ZStack {
             if live {
-                Text(model.status).transition(.opacity)
+                // A run of presses has no end: the pattern keeps to one line and loses its start.
+                Text(model.status)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+                    .transition(.opacity)
             } else {
                 CrossfadeText(model.status).transition(.opacity)
             }
@@ -157,6 +164,23 @@ struct KeyingView: View {
     }
 }
 
+/// What has been keyed so far, as dots and dashes. However many presses pile up, the row
+/// shrinks to the width it is given instead of pushing the screen wider.
+private struct KeyedReadout: View {
+    let elements: [Element]
+    let color: Color
+
+    var body: some View {
+        FittedRow(height: ReadoutMetrics.unit, spacing: ReadoutMetrics.unit) {
+            ForEach(Array(elements.enumerated()), id: \.offset) { _, element in
+                Capsule().fill(color).nominalWidth(ReadoutMetrics.width(of: element))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Code(elements: elements).spokenDescription)
+    }
+}
+
 /// Strict timing: each element at its real length over a ghost of the ideal one or three units.
 private struct StrictReadout: View {
     let elements: [Element]
@@ -168,20 +192,43 @@ private struct StrictReadout: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        HStack(spacing: 16) {
+        FittedRow(height: ReadoutMetrics.unit, spacing: ReadoutMetrics.unit) {
             ForEach(Array(zip(elements, presses).enumerated()), id: \.offset) { index, pair in
                 let (element, press) = pair
-                let ideal: CGFloat = element == .dot ? 16 : 48
-                let actual = max(6, CGFloat(press.duration / dit) * 16)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.muted2).frame(width: ideal, height: 16)
-                    Capsule().fill(faultedOrdinal == index + 1 ? palette.warn : color).frame(width: actual, height: 16)
+                let ideal = ReadoutMetrics.width(of: element)
+                let actual = ReadoutMetrics.width(ofPressLasting: press.duration, dit: dit)
+                let slot = max(ideal, actual)
+                // The row decides how wide the slot ends up; both capsules keep their share of it.
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(palette.muted2).frame(width: geometry.size.width * ideal / slot)
+                        Capsule().fill(faultedOrdinal == index + 1 ? palette.warn : color).frame(width: geometry.size.width * actual / slot)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
                 }
-                .frame(width: max(ideal, actual), alignment: .leading)
+                .nominalWidth(slot)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Code(elements: elements).spokenDescription)
+    }
+}
+
+/// Sizes of the keying readout: a dot is one unit, a dash three, like the `.full` code scale.
+nonisolated enum ReadoutMetrics {
+    static let unit: CGFloat = CodeScale.full.dot
+    /// A press held far past a dash already reads as too long; drawing all of it would leave
+    /// no room for the rest of the row.
+    static let longestPressUnits: CGFloat = 8
+    static let shortestPressWidth: CGFloat = 6
+
+    static func width(of element: Element) -> CGFloat {
+        element == .dot ? CodeScale.full.dot : CodeScale.full.dash
+    }
+
+    static func width(ofPressLasting duration: TimeInterval, dit: TimeInterval) -> CGFloat {
+        guard dit > 0, duration.isFinite else { return shortestPressWidth }
+        return min(longestPressUnits * unit, max(shortestPressWidth, CGFloat(duration / dit) * unit))
     }
 }
 

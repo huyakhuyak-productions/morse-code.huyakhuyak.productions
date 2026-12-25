@@ -2,7 +2,7 @@ import MorseCore
 import SwiftUI
 
 /// Dot and dash sizes: full in drills, hint under prompts, cell in the grid.
-enum CodeScale {
+nonisolated enum CodeScale {
     case full, hint, cell
 
     var dot: CGFloat {
