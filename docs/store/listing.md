@@ -98,7 +98,13 @@ Key position: keep the key at the bottom of the screen, or raise it to where you
 Previous letter: above the letter to key, see the letter that is one dot or dash shorter. W above P, E above A.
 
 New letters now unlock at the Relaxed pace. If you were on Standard, you have been moved to Relaxed; change it under Unlock pace.
+
+Fixes for fast fingers: a long run of dots and dashes no longer pushes the key off the screen, a drill opened in a hurry keeps its sound, and Home fits the iPhone SE.
 ```
+
+1.1.1 (build 6) was taken out of review on 2026-12-25 before Apple looked at it and never shipped
+on its own: its version record became 1.2 with build 9, submitted the same night, which is why
+the 1.2 text carries the 1.1.1 fixes.
 
 ## Submission
 
