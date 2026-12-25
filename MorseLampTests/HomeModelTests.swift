@@ -40,12 +40,15 @@ struct HomeModelTests {
     /// The smallest iPhone that runs the app is 375 x 667 pt, 647 pt under the status bar. Home
     /// has no scrolling, so it has to fit: it once stood 36 pt taller, with its header under the
     /// status bar and the caption cut off at the bottom.
-    @MainActor @Test(arguments: [DynamicTypeSize.large, .xxLarge])
-    func homeFitsTheSmallestPhone(typeSize: DynamicTypeSize) {
+    /// With codes on, the widest code (five dashes, 66 pt) is wider than a cell: the page must
+    /// still ask for no more than the screen, or the row's columns stop lining up.
+    @MainActor @Test(arguments: [DynamicTypeSize.large, .xxLarge], [false, true])
+    func homeFitsTheSmallestPhone(typeSize: DynamicTypeSize, showsCodes: Bool) {
         let app = AppModel(
             store: MemoryStateStore(),
             launch: .init(arguments: ["MorseLamp", "--fixture", "goalAlmostMet", "--now", "2026-11-24T12:00:00", "--silent-audio"])
         )
+        app.state.settings.showsCodes = showsCodes
         let home = HomeView(path: .constant([]))
             .environment(app)
             .environment(app.lamp)

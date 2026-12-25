@@ -61,6 +61,9 @@ struct HomeView: View {
                                 state: state,
                                 showsCode: model.state.settings.showsCodes
                             ) {
+                                // Like the doors: a cell tapped while a screen slides in must
+                                // not leave a sheet waiting under that screen.
+                                guard path.isEmpty else { return }
                                 sheetCharacter = character
                                 showingSheet = true
                             }

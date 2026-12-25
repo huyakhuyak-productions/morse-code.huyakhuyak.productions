@@ -116,7 +116,8 @@ struct CellView: View {
                 }
             }
             .foregroundStyle(textColor)
-            .frame(maxWidth: .infinity)
+            // No narrower limit: a code wider than the cell must not widen its column.
+            .frame(minWidth: 0, maxWidth: .infinity)
             .frame(minHeight: HomeGrid.shortestCell, maxHeight: HomeGrid.tallestCell)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fill))
             .overlay {
