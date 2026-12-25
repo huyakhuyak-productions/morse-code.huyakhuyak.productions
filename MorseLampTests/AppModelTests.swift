@@ -61,7 +61,7 @@ struct AppModelTests {
     }
 
     @Test func loadingASolidSaveFlagsTheUnlock() throws {
-        // A build-2 learner: 12 correct K and M in both skills is solid under standard but not strict,
+        // A build-2 learner: 12 correct K and M in both skills is solid under relaxed but not strict,
         // and the reveal never fired because the file was saved before pendingUnlock existed in this shape.
         var saved = LaunchConfiguration.fixtures["fresh"]!(Self.day)
         for _ in 0..<12 {
@@ -74,7 +74,35 @@ struct AppModelTests {
         let store = MemoryStateStore()
         try store.save(saved)
         let m = AppModel(store: store, launch: .init(arguments: []))
-        #expect(m.state.progress.pendingUnlock)             // solid under standard
+        #expect(m.state.progress.pendingUnlock)             // solid under relaxed
+    }
+
+    @Test func aStandardSaveFromBeforeRelaxedBecameTheDefaultUnlocksUnderRelaxedAtLaunch() throws {
+        var saved = AppState()
+        saved.settings.pace = .standard
+        let attemptsBetweenTheRelaxedAndStandardFloors = 6
+        for _ in 0..<attemptsBetweenTheRelaxedAndStandardFloors {
+            for skill in Skill.allCases {
+                saved.progress.log("K", skill, correct: true, rule: UnlockPace.standard.rule)
+                saved.progress.log("M", skill, correct: true, rule: UnlockPace.standard.rule)
+            }
+        }
+        #expect(!saved.progress.pendingUnlock)
+
+        var file = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+        var settings = try #require(file["settings"] as? [String: Any])
+        #expect(settings.removeValue(forKey: "movedFromStandardToRelaxedPace") != nil)
+        file["settings"] = settings
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "state.json")
+        try JSONSerialization.data(withJSONObject: file).write(to: url)
+
+        let model = AppModel(store: FileStateStore(url: url), launch: .init(arguments: []))
+        #expect(model.state.settings.pace == .relaxed)
+        #expect(model.rule == UnlockPace.relaxed.rule)
+        #expect(model.state.progress.pendingUnlock)
     }
 
     @Test func refreshNeverClearsPending() {

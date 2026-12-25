@@ -65,10 +65,10 @@ system threads (audio render block, haptic engine handlers) must be `@Sendable`.
 ## Settings
 
 - A new setting decodes with `decodeIfPresent` (or `try?` for a convenience) so an older file loads.
-- "Unlock pace" defaults to Relaxed since 1.2. Every save writes the pace, so a file from before
-  1.2 holds `standard` whether or not it was chosen: `Settings.init(from:)` moves `standard` to
+- "Unlock pace" defaults to Relaxed since 1.2 build 9. Every save writes the pace, so a file
+  from an earlier build holds `standard` whether or not it was chosen: `Settings.init(from:)` moves `standard` to
   Relaxed once, when the file has no `movedFromStandardToRelaxedPace` key, which every save now
-  writes. The launch fixtures pin Standard, the rule their numbers are built from.
+  writes. Every launch fixture except `fresh` pins Standard, the rule their numbers are built from.
 
 ## Daily goal
 
