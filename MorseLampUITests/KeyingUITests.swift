@@ -108,6 +108,18 @@ final class KeyingUITests: XCTestCase {
         XCTAssertEqual(during, before)
     }
 
+    @MainActor
+    func testKeySitsWhereTheThumbRests() {
+        launch(["--screen", "keying", "--first-target", "K"], fixture: "tenUnlocked")
+        let paddle = app.otherElements["Key"]
+        XCTAssertTrue(paddle.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        let keyCentreAboveBottomEdge = (window.maxY - paddle.frame.midY) / window.height
+        XCTAssertEqual(keyCentreAboveBottomEdge, 0.30, accuracy: 0.01)
+        XCTAssertEqual(paddle.frame.height, 104)
+        XCTAssertLessThan(app.staticTexts["target"].frame.maxY, paddle.frame.minY)
+    }
+
     /// Where the parts that must never move sit: the back button, the meter and the paddle.
     @MainActor
     private func placement() -> [CGRect] {

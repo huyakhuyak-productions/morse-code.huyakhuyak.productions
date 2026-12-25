@@ -2,7 +2,7 @@ import MorseCore
 import SwiftUI
 import UIKit
 
-/// The key. One finger, timestamps from the touch event, 104 pt tall with a 24 pt radius.
+/// The key. One finger, timestamps from the touch event, `KeyPlacement.keyHeight` tall with a 24 pt radius.
 struct PaddleView: View {
     let onDown: (TimeInterval) -> Void
     let onUp: (TimeInterval) -> Void
@@ -40,7 +40,7 @@ struct PaddleView: View {
                 dit: dit
             )
         }
-        .frame(height: 104)
+        .frame(height: KeyPlacement.keyHeight)
     }
 }
 

@@ -9,6 +9,7 @@ struct KeyingView: View {
     @State private var model: KeyingModel?
     @State private var reveal: RevealModel?
     @State private var showingNudge = false
+    @State private var gapBelowKey = KeyPlacement.smallestGapBelowKey
     /// "Listen now" was tapped: the sheet's dismissal must not resume this drill.
     @State private var tookNudge = false
     @AccessibilityFocusState private var promptFocused: Bool
@@ -17,6 +18,12 @@ struct KeyingView: View {
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(practice: Character?, path: Binding<[Route]>, model: KeyingModel? = nil) {
+        self.practice = practice
+        _path = path
+        _model = State(initialValue: model)
+    }
 
     var body: some View {
         ZStack {
@@ -34,6 +41,12 @@ struct KeyingView: View {
             }
         }
         .animation(.lamp(0.32), value: reveal == nil)
+        .onGeometryChange(for: CGFloat.self) { screen in
+            KeyPlacement.gapBelowKey(
+                screenHeight: screen.size.height + screen.safeAreaInsets.top + screen.safeAreaInsets.bottom,
+                bottomSafeArea: screen.safeAreaInsets.bottom
+            )
+        } action: { gapBelowKey = $0 }
         .lampPresentation(isPresented: $showingNudge, onDismiss: {
             guard !tookNudge else { return }
             model?.dismissNudge()
@@ -117,7 +130,9 @@ struct KeyingView: View {
                 dit: model.dit
             )
             .padding(.horizontal, 16)
-            .padding(.bottom, 20)
+            Color.clear
+                .frame(minHeight: KeyPlacement.smallestGapBelowKey, maxHeight: gapBelowKey)
+                .layoutPriority(1)
         }
         .defersSystemGestures(on: .bottom)
     }
