@@ -239,12 +239,12 @@ struct ListeningModelTests {
         #expect(app.state.nudges.isEmpty)
     }
 
-    /// The drill uses the engine under its own name, so leaving never stops it for another screen.
-    @Test func usesTheEngineAsTheListeningDrill() async {
+    /// Each drill on screen is its own user of the engine, so leaving never stops it for another.
+    @Test func usesTheEngineAsItself() async {
         let tone = UserRecordingTone()
         let (m, _) = makeListening(fixture: "fresh", tone: tone)
         await m.appear()
         m.disappear()
-        #expect(tone.calls == [.start(.listening), .stop(.listening)])
+        #expect(tone.calls == [.start(m.toneUser), .stop(m.toneUser)])
     }
 }

@@ -104,11 +104,13 @@ system threads (audio render block, haptic engine handlers) must be `@Sendable`.
 
 ## Audio
 
-One `ToneEngine` is shared by the home sheet, both drills and Settings. Each of them is a
-`ToneUser`: it calls `start(for:)` on appear and `stop(for:)` on disappear, and the engine stops
-only when its last user leaves. A screen that leaves is told so after the screen that arrives has
-started (a nudge's "Listen now", Practice from the letter sheet, back then straight into the other
-drill), so a `stop` with no name on it used to silence the arriving screen for good. The app calls
+One `ToneEngine` is shared by the home sheet, both drills and Settings. Each screen on screen
+makes its own `ToneUser` (a model's `toneUser`, a view's `@State`), calls `start(for:)` on appear
+and `stop(for:)` on disappear, and the engine stops only when its last user leaves. A screen that
+leaves is told so after the screen that arrives has started (a nudge's "Listen now", Practice from
+the letter sheet, back then straight into a drill, even the same drill), so a `stop` with no user
+on it used to silence the arriving screen for good. A user is one screen, never a kind of screen:
+two listening drills overlap for the length of the slide back. The app calls
 `stopAll()` on background and the shared `onBackgroundReturn` modifier restarts the engine.
 
 A second `play` replaces the first: the superseded call returns false at once and clears only its
@@ -118,7 +120,10 @@ interruptions.
 ## Layout
 
 - Home opens screens through `HomeView.open`, which does nothing unless Home is the top screen:
-  its buttons still take taps while a pushed screen slides in.
+  its buttons still take taps while a pushed screen slides in. The letter cells have the same guard.
+- Home's grid is rows in stacks so its cells can give up height on an iPhone SE (48 to 66 pt). A
+  cell is `minWidth: 0`: in an `HStack` a cell otherwise grows to its code's width and the columns
+  stop lining up. `homeFitsTheSmallestPhone` measures the page at 375 x 647 pt.
 - A row whose length comes from input goes in `FittedRow` (the keying readouts): fixed-size shapes
   in an `HStack` cannot shrink, and one row wider than the screen widens the whole column, which
   moves the top bar and the paddle off both edges.

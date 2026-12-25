@@ -49,6 +49,8 @@ final class KeyingModel {
 
     @ObservationIgnored private let app: AppModel
     @ObservationIgnored let tone: any Tone
+    /// This drill's claim on the shared engine.
+    @ObservationIgnored let toneUser = ToneUser()
     @ObservationIgnored private let haptics: Haptics
     @ObservationIgnored private let now: () -> TimeInterval
     @ObservationIgnored private var session: KeyingSession
@@ -92,7 +94,7 @@ final class KeyingModel {
     func appear() async {
         hasPressedThisVisit = false
         haptics.isEnabled = app.state.settings.haptics
-        await tone.start(for: .keying)
+        await tone.start(for: toneUser)
         tone.setPitch(app.state.settings.pitchHz)
         // Backgrounded during a result hold: the hold task is gone, so move on to the next prompt here.
         if phase != .keying {
@@ -113,7 +115,7 @@ final class KeyingModel {
         keyed = []
         presses = []
         tone.keyUp()
-        tone.stop(for: .keying)
+        tone.stop(for: toneUser)
         app.save()
     }
 

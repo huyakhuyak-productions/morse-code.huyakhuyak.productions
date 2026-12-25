@@ -64,7 +64,7 @@ struct KeyingView: View {
         .onDisappear { model?.disappear() }
         .onBackgroundReturn(leave: { model?.disappear() }) {
             // Under the reveal only the engine needs restarting; the drill resumes after "Keep going".
-            if reveal != nil { await app.tone.start(for: .keying) } else { await model?.appear() }
+            if reveal != nil, let model { await app.tone.start(for: model.toneUser) } else { await model?.appear() }
         }
         .onChange(of: model?.didFinishPractice ?? false) { _, finished in
             if finished { dismiss() }
@@ -86,6 +86,7 @@ struct KeyingView: View {
                 .accessibilityIdentifier("target")
                 .accessibilityFocused($promptFocused)
             readout(model)
+                .accessibilityIdentifier("readout")
                 .frame(minHeight: 16)
                 .padding(.horizontal, 16)
                 .padding(.top, 24)

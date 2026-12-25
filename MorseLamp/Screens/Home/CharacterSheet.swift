@@ -5,6 +5,7 @@ import SwiftUI
 /// code when the setting shows codes. For the next cell: the glyph and what to drill before it
 /// unlocks; its code and play ring only when the setting shows codes.
 struct CharacterSheet: View {
+    @State private var toneUser = ToneUser()
     @Binding var isPresented: Bool
     let character: Character
     let onPractice: (Character) -> Void
@@ -45,7 +46,7 @@ struct CharacterSheet: View {
         }
         // The sheet slides out after the practice drill has started the shared engine: the engine
         // stops only if the sheet was its last user.
-        .onDisappear { model.tone.stop(for: .letterSheet) }
+        .onDisappear { model.tone.stop(for: toneUser) }
     }
 
     /// "Key and listen to K and M until they stick, and R unlocks." before anything is logged,
@@ -88,7 +89,7 @@ struct CharacterSheet: View {
     private func play(_ code: Code) {
         let schedule = PlaybackSchedule(code: code, wpm: model.state.settings.wpm)
         Task { @MainActor in
-            await model.tone.start(for: .letterSheet)
+            await model.tone.start(for: toneUser)
             model.tone.setPitch(model.state.settings.pitchHz)
             await model.tone.play(schedule)
         }

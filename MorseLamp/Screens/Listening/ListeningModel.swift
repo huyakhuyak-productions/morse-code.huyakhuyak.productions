@@ -41,6 +41,8 @@ final class ListeningModel {
 
     @ObservationIgnored private let app: AppModel
     @ObservationIgnored let tone: any Tone
+    /// This drill's claim on the shared engine.
+    @ObservationIgnored let toneUser = ToneUser()
     @ObservationIgnored private let haptics: Haptics
     /// The current round's sound was heard in full; an answer to an unheard round is never scored.
     @ObservationIgnored private var heardRound = false
@@ -86,7 +88,7 @@ final class ListeningModel {
     /// reveal or nudge parks the drill until the view hands over.
     func appear() async {
         haptics.isEnabled = app.state.settings.haptics
-        await tone.start(for: .listening)
+        await tone.start(for: toneUser)
         tone.setPitch(app.state.settings.pitchHz)
         if revealPending != nil || nudgePending {
             parkInHold()
@@ -110,7 +112,7 @@ final class ListeningModel {
     func disappear() {
         roundTask?.cancel()
         roundTask = nil
-        tone.stop(for: .listening)
+        tone.stop(for: toneUser)
         app.save()
     }
 

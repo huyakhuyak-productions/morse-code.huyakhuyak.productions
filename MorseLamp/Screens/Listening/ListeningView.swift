@@ -62,7 +62,7 @@ struct ListeningView: View {
         }
         .onDisappear { model?.disappear() }
         .onBackgroundReturn(leave: { model?.disappear() }) {
-            if reveal != nil { await app.tone.start(for: .listening) } else { await model?.appear() }
+            if reveal != nil, let model { await app.tone.start(for: model.toneUser) } else { await model?.appear() }
         }
     }
 

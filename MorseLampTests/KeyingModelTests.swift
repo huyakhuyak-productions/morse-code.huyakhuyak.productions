@@ -252,13 +252,16 @@ struct KeyingModelTests {
         #expect(!m.nudgePending)
     }
 
-    /// The drill uses the engine under its own name, so leaving never stops it for another screen.
-    @Test func usesTheEngineAsTheKeyingDrill() async {
+    /// Each drill on screen is its own user of the engine, so leaving never stops it for another,
+    /// not even for the same drill opened again.
+    @Test func usesTheEngineAsItself() async {
         let app = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", "fresh", "--silent-audio"]))
         let tone = UserRecordingTone()
         let m = KeyingModel(app: app, tone: tone, haptics: app.haptics, now: { 0 })
         await m.appear()
         m.disappear()
-        #expect(tone.calls == [.start(.keying), .stop(.keying)])
+        #expect(tone.calls == [.start(m.toneUser), .stop(m.toneUser)])
+        let again = KeyingModel(app: app, tone: tone, haptics: app.haptics, now: { 0 })
+        #expect(again.toneUser != m.toneUser)
     }
 }

@@ -3,9 +3,11 @@ import MorseCore
 import Synchronization
 import os
 
-/// A screen that needs the engine running while it is shown.
-nonisolated enum ToneUser: Hashable, Sendable {
-    case keying, listening, settings, letterSheet
+/// One screen on screen that needs the engine running. Every screen makes its own: the same
+/// drill opened twice in a row is two users, because the first is still leaving when the
+/// second arrives.
+nonisolated struct ToneUser: Hashable, Sendable {
+    private let id = UUID()
 }
 
 /// Who needs the engine right now. Screens overlap while one replaces another, and the screen
@@ -475,6 +477,8 @@ nonisolated final class SilentTone: Tone {
 
     @MainActor func stopAll() {
         users.clear()
+        // A play still in flight stops driving the lamp, as the engine's cleared schedule does.
+        generation.wrappingAdd(1, ordering: .relaxed)
         keyed.store(false, ordering: .relaxed)
         lamp.isLit = false
         lamp.litElementIndex = nil

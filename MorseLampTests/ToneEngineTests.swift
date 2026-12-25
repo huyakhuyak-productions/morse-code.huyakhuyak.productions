@@ -26,7 +26,7 @@ struct ToneEngineTests {
     /// The render callback runs on the real audio thread; it must not trap under MainActor default isolation.
     @Test func liveEngineRendersOffTheMainThread() async throws {
         let e = ToneEngine(lamp: LampState(), pitchHz: 600)
-        await e.start(for: .keying)
+        await e.start(for: ToneUser())
         e.keyDown()
         try await Task.sleep(for: .milliseconds(300))
         e.keyUp()
@@ -172,53 +172,69 @@ struct ToneEngineTests {
     }
 
     @Test func engineStopsOnlyWhenItsLastUserLeaves() {
+        let (keying, listening) = (ToneUser(), ToneUser())
         var users = ToneUsers()
-        users.join(.keying)
-        users.join(.listening)
-        let emptyAfterFirst = users.leave(.keying)
-        let emptyAfterSecond = users.leave(.listening)
+        users.join(keying)
+        users.join(listening)
+        let emptyAfterFirst = users.leave(keying)
+        let emptyAfterSecond = users.leave(listening)
         #expect(!emptyAfterFirst)
         #expect(emptyAfterSecond)
     }
 
     @Test func joiningTwiceIsOneUser() {
+        let sheet = ToneUser()
         var users = ToneUsers()
-        users.join(.letterSheet)
-        users.join(.letterSheet)
-        let empty = users.leave(.letterSheet)
+        users.join(sheet)
+        users.join(sheet)
+        let empty = users.leave(sheet)
         #expect(empty)
     }
 
     @Test func aStrangerLeavingDoesNotEmptyTheEngine() {
         var users = ToneUsers()
-        users.join(.keying)
-        let empty = users.leave(.settings)
+        users.join(ToneUser())
+        let empty = users.leave(ToneUser())
         #expect(!empty)
     }
 
-    /// The drill that leaves is told so after the drill that arrives has started. The late
-    /// goodbye must not take the engine away from the arriving drill.
+    /// The drill that leaves is told so after the drill that arrives has started, and the two
+    /// can be the same drill opened again: each screen on its own is a user. The late goodbye
+    /// must not take the engine away from the arriving drill.
     @Test func aLeavingScreenDoesNotStopTheEngineUnderTheArrivingScreen() async {
         let e = ToneEngine(lamp: LampState(), pitchHz: 600)
-        await e.start(for: .keying)
-        await e.start(for: .listening)
-        e.stop(for: .keying)
+        let (leaving, arriving) = (ToneUser(), ToneUser())
+        await e.start(for: leaving)
+        await e.start(for: arriving)
+        e.stop(for: leaving)
         #expect(await e.play(PlaybackSchedule(code: Morse.code(for: "E")!, wpm: 15)))
-        e.stop(for: .listening)
+        e.stop(for: arriving)
         #expect(await e.play(PlaybackSchedule(code: Morse.code(for: "E")!, wpm: 15)) == false)
     }
 
     @Test func stopAllStopsTheEngineWhoeverIsUsingIt() async {
         let e = ToneEngine(lamp: LampState(), pitchHz: 600)
-        await e.start(for: .keying)
-        await e.start(for: .settings)
+        await e.start(for: ToneUser())
+        await e.start(for: ToneUser())
         e.stopAll()
         #expect(await e.play(PlaybackSchedule(code: Morse.code(for: "E")!, wpm: 15)) == false)
     }
 
+    @Test func stoppedSilentPlayLetsGoOfTheLamp() async throws {
+        let lamp = LampState()
+        let t = SilentTone(lamp: lamp)
+        let play = Task { @MainActor in await t.play(PlaybackSchedule(code: Morse.code(for: "T")!, wpm: 5)) }  // lit until 0.72 s
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(lamp.isLit)
+        t.stopAll()
+        #expect(!lamp.isLit)
+        #expect(await play.value == false)
+        #expect(!lamp.isLit)
+    }
+
     @Test func sessionMixesWithOthers() async {
         let e = ToneEngine(lamp: LampState(), pitchHz: 600)
-        await e.start(for: .keying)
+        await e.start(for: ToneUser())
         let session = AVAudioSession.sharedInstance()
         #expect(session.category == .playback)
         #expect(session.categoryOptions.contains(.mixWithOthers))

@@ -60,6 +60,7 @@ struct SettingsView: View {
     @State private var confirmingRelearn = false
     @State private var confirmingReset = false
     @State private var pitchSounding = false
+    @State private var toneUser = ToneUser()
     @AccessibilityFocusState private var focus: Focus?
 
     @Environment(AppModel.self) private var app
@@ -163,16 +164,16 @@ struct SettingsView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task {
-            await app.tone.start(for: .settings)
+            await app.tone.start(for: toneUser)
             app.tone.setPitch(app.state.settings.pitchHz)
         }
         .onDisappear {
-            app.tone.stop(for: .settings)
+            app.tone.stop(for: toneUser)
             app.save()
         }
         .onBackgroundReturn {
             // The app stops the engine on background; Play sample and the pitch preview need it back.
-            await app.tone.start(for: .settings)
+            await app.tone.start(for: toneUser)
         }
         .onChange(of: app.state.settings) { _, settings in
             app.haptics.isEnabled = settings.haptics
