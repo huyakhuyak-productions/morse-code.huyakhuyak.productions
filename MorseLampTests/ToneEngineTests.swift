@@ -69,6 +69,50 @@ struct ToneEngineTests {
         #expect(e.currentElementIndex == 0)
     }
 
+    /// A second play takes the engine over. The first must give way at once and leave the
+    /// second alone: it once cleared the newer sound when its own deadline passed.
+    @Test func supersededPlayLeavesTheNewerSoundAlone() async throws {
+        let e = ToneEngine(lamp: LampState(), pitchHz: 600)
+        try e.enableOfflineRendering(sampleRate: 48_000)  // nobody renders: a play ends only by its deadline or stop()
+        let first = DoneFlag()
+        let second = DoneFlag()
+        Task { @MainActor in
+            await e.play(PlaybackSchedule(code: Morse.code(for: "E")!, wpm: 15))  // deadline at 0.58 s
+            first.set()
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        Task { @MainActor in
+            await e.play(PlaybackSchedule(code: Morse.code(for: "0")!, wpm: 5))  // deadline past 5 s
+            second.set()
+        }
+        #expect(await finishes(first, within: .milliseconds(300)))
+        try await Task.sleep(for: .milliseconds(900))  // well past the first play's deadline
+        #expect(!second.isSet)
+        e.stop()
+        #expect(await finishes(second, within: .seconds(2)))
+    }
+
+    /// Cancelling the task of a superseded play must not silence the play that replaced it.
+    @Test func cancellingASupersededPlayLeavesTheNewerSoundAlone() async throws {
+        let e = ToneEngine(lamp: LampState(), pitchHz: 600)
+        try e.enableOfflineRendering(sampleRate: 48_000)
+        let second = DoneFlag()
+        let firstTask = Task { @MainActor in
+            _ = await e.play(PlaybackSchedule(code: Morse.code(for: "0")!, wpm: 5))
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        Task { @MainActor in
+            await e.play(PlaybackSchedule(code: Morse.code(for: "0")!, wpm: 5))
+            second.set()
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        firstTask.cancel()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!second.isSet)
+        e.stop()
+        #expect(await finishes(second, within: .seconds(2)))
+    }
+
     private func finishes(_ done: DoneFlag, within limit: Duration) async -> Bool {
         let clock = ContinuousClock()
         let deadline = clock.now + limit
@@ -112,6 +156,19 @@ struct ToneEngineTests {
         #expect(clock.now - start >= .milliseconds(80))
         #expect(!lamp.isLit)
         #expect(lamp.litElementIndex == nil)
+    }
+
+    @Test func supersededSilentPlayLeavesTheLampToTheNewerPlay() async throws {
+        let lamp = LampState()
+        let t = SilentTone(lamp: lamp)
+        let first = Task { @MainActor in await t.play(PlaybackSchedule(code: Morse.code(for: "E")!, wpm: 15)) }  // lit until 0.08 s
+        try await Task.sleep(for: .milliseconds(40))
+        let second = Task { @MainActor in await t.play(PlaybackSchedule(code: Morse.code(for: "T")!, wpm: 5)) }  // lit until 0.76 s
+        #expect(await first.value == false)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(lamp.isLit)
+        #expect(await second.value)
+        #expect(!lamp.isLit)
     }
 
     @Test func sessionMixesWithOthers() async {

@@ -73,6 +73,24 @@ nonisolated final class ToneEngine: Tone {
             elementIndex.store(-1, ordering: .relaxed)
         }
 
+        /// Removes the schedule of `generation` unless a newer one has taken its place: a play
+        /// that was superseded must not silence the play that replaced it.
+        func clearSchedule(of generation: Int) {
+            let wasInstalled = schedule.withLock { slot in
+                guard slot?.generation == generation else { return false }
+                slot = nil
+                return true
+            }
+            guard wasInstalled else { return }
+            finishedGeneration.store(generation, ordering: .releasing)
+            elementIndex.store(-1, ordering: .relaxed)
+        }
+
+        /// A newer schedule has been installed over `generation`.
+        func isSuperseded(_ generation: Int) -> Bool {
+            self.generation.load(ordering: .relaxed) != generation
+        }
+
         func render(frameCount: AVAudioFrameCount, into abl: UnsafeMutablePointer<AudioBufferList>) -> OSStatus {
             renderCount.wrappingAdd(1, ordering: .relaxed)
             let buffers = UnsafeMutableAudioBufferListPointer(abl)
@@ -226,17 +244,17 @@ nonisolated final class ToneEngine: Tone {
         let clock = ContinuousClock()
         // The render thread normally ends playback; the deadline covers an engine that stalls.
         let deadline = clock.now + .seconds(schedule.duration) + .milliseconds(500)
-        defer {
-            lamp.litElementIndex = nil
-            lamp.isLit = renderer.gate.load(ordering: .relaxed)
-        }
         while !Task.isCancelled {
+            // A newer play owns the engine and the lamp from here on.
+            if renderer.isSuperseded(generation) { return false }
             if renderer.finishedGeneration.load(ordering: .acquiring) >= generation {
                 // Finished by the render thread, or cut by stop()/an interruption, which clear the slot.
+                darkenLamp()
                 return renderer.schedule.withLock { $0?.generation == generation }
             }
             if clock.now >= deadline {
-                renderer.clearSchedule()
+                renderer.clearSchedule(of: generation)
+                darkenLamp()
                 return false
             }
             let index = currentElementIndex
@@ -246,16 +264,24 @@ nonisolated final class ToneEngine: Tone {
             do {
                 try await Task.sleep(for: .milliseconds(4))
             } catch {
-                renderer.clearSchedule()
-                return false
+                break
             }
         }
-        renderer.clearSchedule()
+        if !renderer.isSuperseded(generation) {
+            renderer.clearSchedule(of: generation)
+            darkenLamp()
+        }
         return false
     }
 
     @MainActor func setPitch(_ hz: Double) {
         renderer.pitchHz.store(hz, ordering: .relaxed)
+    }
+
+    /// Playback is over: the lamp goes back to following the key alone.
+    @MainActor private func darkenLamp() {
+        lamp.litElementIndex = nil
+        lamp.isLit = renderer.gate.load(ordering: .relaxed)
     }
 
     // MARK: Test seams
@@ -394,6 +420,8 @@ nonisolated final class ToneEngine: Tone {
 nonisolated final class SilentTone: Tone {
     private let lamp: LampState
     private let keyed = Atomic<Bool>(false)
+    /// Bumped by every play, so a play that was superseded stops driving the lamp.
+    private let generation = Atomic<Int>(0)
 
     init(lamp: LampState) {
         self.lamp = lamp
@@ -420,16 +448,22 @@ nonisolated final class SilentTone: Tone {
     @MainActor func play(_ schedule: PlaybackSchedule) async -> Bool {
         let clock = ContinuousClock()
         let start = clock.now
+        let mine = generation.wrappingAdd(1, ordering: .relaxed).newValue
+        var isCurrent: Bool { generation.load(ordering: .relaxed) == mine }
         defer {
-            lamp.litElementIndex = nil
-            lamp.isLit = keyed.load(ordering: .relaxed)
+            if isCurrent {
+                lamp.litElementIndex = nil
+                lamp.isLit = keyed.load(ordering: .relaxed)
+            }
         }
         do {
             for segment in schedule.segments {
                 try await clock.sleep(until: start + .seconds(segment.start))
+                guard isCurrent else { return false }
                 lamp.litElementIndex = segment.elementIndex
                 lamp.isLit = true
                 try await clock.sleep(until: start + .seconds(segment.end))
+                guard isCurrent else { return false }
                 lamp.litElementIndex = nil
                 lamp.isLit = false
             }
