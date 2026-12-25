@@ -9,7 +9,7 @@ struct KeyingView: View {
     @State private var model: KeyingModel?
     @State private var reveal: RevealModel?
     @State private var showingNudge = false
-    @State private var gapBelowKey = KeyPlacement.smallestGapBelowKey
+    @State private var screen = KeyPlacement.Screen()
     /// "Listen now" was tapped: the sheet's dismissal must not resume this drill.
     @State private var tookNudge = false
     @AccessibilityFocusState private var promptFocused: Bool
@@ -41,12 +41,12 @@ struct KeyingView: View {
             }
         }
         .animation(.lamp(0.32), value: reveal == nil)
-        .onGeometryChange(for: CGFloat.self) { screen in
-            KeyPlacement.gapBelowKey(
-                screenHeight: screen.size.height + screen.safeAreaInsets.top + screen.safeAreaInsets.bottom,
-                bottomSafeArea: screen.safeAreaInsets.bottom
+        .onGeometryChange(for: KeyPlacement.Screen.self) { geometry in
+            KeyPlacement.Screen(
+                height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom,
+                bottomSafeArea: geometry.safeAreaInsets.bottom
             )
-        } action: { gapBelowKey = $0 }
+        } action: { screen = $0 }
         .lampPresentation(isPresented: $showingNudge, onDismiss: {
             guard !tookNudge else { return }
             model?.dismissNudge()
@@ -134,7 +134,7 @@ struct KeyingView: View {
             )
             .padding(.horizontal, 16)
             Color.clear
-                .frame(minHeight: KeyPlacement.smallestGapBelowKey, maxHeight: gapBelowKey)
+                .frame(minHeight: KeyPlacement.smallestGapBelowKey, maxHeight: KeyPlacement.gapBelowKey(at: app.state.settings.keyPosition, on: screen))
                 .layoutPriority(1)
         }
         .defersSystemGestures(on: .bottom)

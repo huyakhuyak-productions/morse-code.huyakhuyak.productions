@@ -6,20 +6,41 @@ import UIKit
 @MainActor
 struct KeyPlacementTests {
     @Test(arguments: [
-        (CGFloat(874), CGFloat(34), CGFloat(176.2)),
-        (CGFloat(956), CGFloat(34), CGFloat(200.8)),
-        (CGFloat(667), CGFloat(0), CGFloat(148.1)),
+        (KeyPosition.high, CGFloat(874), CGFloat(34), CGFloat(0.30)),
+        (KeyPosition.high, CGFloat(956), CGFloat(34), CGFloat(0.30)),
+        (KeyPosition.high, CGFloat(667), CGFloat(0), CGFloat(0.30)),
+        (KeyPosition.raised, CGFloat(874), CGFloat(34), CGFloat(0.21)),
+        (KeyPosition.raised, CGFloat(667), CGFloat(0), CGFloat(0.21)),
     ])
-    func keyCentreSitsThreeTenthsOfTheScreenAboveTheBottomEdge(screenHeight: CGFloat, bottomSafeArea: CGFloat, gap: CGFloat) {
-        let measured = KeyPlacement.gapBelowKey(screenHeight: screenHeight, bottomSafeArea: bottomSafeArea)
-        #expect(abs(measured - gap) < 0.001)
-        let keyCentreAboveBottomEdge = bottomSafeArea + measured + KeyPlacement.keyHeight / 2
-        #expect(abs(keyCentreAboveBottomEdge / screenHeight - 0.30) < 0.001)
+    func keyCentreSitsAtItsShareOfTheScreenAboveTheBottomEdge(position: KeyPosition, screenHeight: CGFloat, bottomSafeArea: CGFloat, share: CGFloat) {
+        let screen = KeyPlacement.Screen(height: screenHeight, bottomSafeArea: bottomSafeArea)
+        let gap = KeyPlacement.gapBelowKey(at: position, on: screen)
+        let keyCentreAboveBottomEdge = bottomSafeArea + gap + KeyPlacement.keyHeight / 2
+        #expect(abs(keyCentreAboveBottomEdge / screenHeight - share) < 0.001)
     }
 
-    @Test func gapBelowKeyNeverDropsUnderTheOldMargin() {
-        #expect(KeyPlacement.gapBelowKey(screenHeight: 300, bottomSafeArea: 34) == 20)
-        #expect(KeyPlacement.gapBelowKey(screenHeight: 0, bottomSafeArea: 0) == 20)
+    @Test func highOnAnIPhone17LeavesAGapOf176Points() {
+        let gap = KeyPlacement.gapBelowKey(at: .high, on: .init(height: 874, bottomSafeArea: 34))
+        #expect(abs(gap - 176.2) < 0.001)
+    }
+
+    @Test(arguments: [CGFloat(667), 874, 956])
+    func bottomKeepsTheOriginalMarginOnEveryScreen(screenHeight: CGFloat) {
+        #expect(KeyPlacement.gapBelowKey(at: .bottom, on: .init(height: screenHeight, bottomSafeArea: 34)) == 20)
+    }
+
+    @Test(arguments: KeyPosition.allCases)
+    func gapBelowKeyNeverDropsUnderTheOriginalMargin(position: KeyPosition) {
+        #expect(KeyPlacement.gapBelowKey(at: position, on: .init(height: 300, bottomSafeArea: 34)) == 20)
+        #expect(KeyPlacement.gapBelowKey(at: position, on: .init()) == 20)
+    }
+
+    @Test func eachPositionSitsHigherThanThePositionBeforeIt() {
+        let screen = KeyPlacement.Screen(height: 874, bottomSafeArea: 34)
+        let gaps = KeyPosition.allCases.map { KeyPlacement.gapBelowKey(at: $0, on: screen) }
+        #expect(KeyPosition.allCases == [.bottom, .raised, .high])
+        #expect(gaps == gaps.sorted())
+        #expect(Set(gaps).count == 3)
     }
 
     @Test(arguments: [DynamicTypeSize.large, .xxLarge], [false, true])

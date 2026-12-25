@@ -105,6 +105,23 @@ struct StateStoreTests {
         #expect(settings.wpm == 22)
     }
 
+    @Test func keyPositionIsBottomUntilChangedAndSurvivesASave() throws {
+        #expect(Settings().keyPosition == .bottom)
+        let older = Data(#"{"settings":{"wpm":22}}"#.utf8)
+        #expect(try JSONDecoder().decode(AppState.self, from: older).settings.keyPosition == .bottom)
+        var settings = Settings()
+        settings.keyPosition = .high
+        let saved = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(Settings.self, from: saved).keyPosition == .high)
+    }
+
+    @Test func unknownKeyPositionFallsBackToBottomAndKeepsTheRest() throws {
+        let json = Data(#"{"settings":{"keyPosition":"floating","wpm":22}}"#.utf8)
+        let settings = try JSONDecoder().decode(AppState.self, from: json).settings
+        #expect(settings.keyPosition == .bottom)
+        #expect(settings.wpm == 22)
+    }
+
     @Test func launchConfigurationParses() {
         let c = LaunchConfiguration(arguments: ["MorseLamp", "--fixture", "tenUnlocked", "--rng-seed", "42", "--silent-audio"])
         #expect(c == LaunchConfiguration(resetState: false, fixture: "tenUnlocked", rngSeed: 42, silentAudio: true))

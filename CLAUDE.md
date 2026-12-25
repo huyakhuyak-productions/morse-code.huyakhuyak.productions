@@ -124,8 +124,9 @@ interruptions.
 - Home's grid is rows in stacks so its cells can give up height on an iPhone SE (48 to 66 pt). A
   cell is `minWidth: 0`: in an `HStack` a cell otherwise grows to its code's width and the columns
   stop lining up. `homeFitsTheSmallestPhone` measures the page at 375 x 647 pt.
-- The keying drill's key has its centre 30% of the screen height above the bottom edge, where a
-  thumb rests (`KeyPlacement`). The gap under it is flexible with `layoutPriority(1)`: it fills
+- "Key position" (Settings, Keying) places the keying drill's key: Bottom is the default (20 pt
+  above the safe area), Raised has the key's centre 21% of the screen height above the bottom
+  edge, High 30%, where a thumb rests (`KeyPosition`, `KeyPlacement`). The gap under it is flexible with `layoutPriority(1)`: it fills
   first and, on a short phone, gives way first, down to 20 pt. A stack gives the priority child
   everything above the other children's minimum sizes, and a wrapping `Text` has a minimum of one
   line: the status line is `fixedSize` vertically and always two lines tall, or the gap would cut

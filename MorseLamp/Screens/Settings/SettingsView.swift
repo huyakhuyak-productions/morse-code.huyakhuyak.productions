@@ -46,6 +46,22 @@ nonisolated enum SettingsCopy {
         return moment.formatted(style)
     }
     static let speedExplanation = "15 or above trains your ear best"
+    static func keyPositionLabel(_ position: KeyPosition) -> String {
+        switch position {
+        case .bottom: "Bottom"
+        case .raised: "Raised"
+        case .high: "High"
+        }
+    }
+
+    static func keyPositionExplanation(_ position: KeyPosition) -> String {
+        switch position {
+        case .bottom: "The key sits at the bottom edge of the screen."
+        case .raised: "The key sits a fifth of the way up the screen."
+        case .high: "The key sits a third of the way up, where a thumb rests."
+        }
+    }
+
     static let previousLetterExplanation = "Above the letter to key, the letter that is one dot or dash shorter: W above P."
     static let showsCodesExplanation = "Off is how Morse is taught: hear a letter before you see it."
     static let relearnTitle = "Relearn my rhythm?"
@@ -100,6 +116,8 @@ struct SettingsView: View {
                     }
                     group("Keying") {
                         LampSwitch("Strict timing", isOn: $app.state.settings.strictTiming)
+                        LampSegmented("Key position", selection: $app.state.settings.keyPosition, label: SettingsCopy.keyPositionLabel)
+                        explanation(SettingsCopy.keyPositionExplanation(app.state.settings.keyPosition))
                         LampSwitch("Previous letter", explanation: SettingsCopy.previousLetterExplanation, isOn: $app.state.settings.showsPreviousLetter)
                         PrimaryButton("Relearn my rhythm", role: .muted) { confirmingRelearn = true }
                             .accessibilityFocused($focus, equals: .relearn)

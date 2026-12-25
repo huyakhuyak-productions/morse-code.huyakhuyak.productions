@@ -132,16 +132,41 @@ final class KeyingUITests: XCTestCase {
     }
 
     @MainActor
-    func testKeySitsWhereTheThumbRests() throws {
-        launch(["--screen", "keying", "--first-target", "K"], fixture: "tenUnlocked")
+    func testKeyMovesUpWithTheKeyPositionSetting() throws {
+        launch(["--first-target", "K"], fixture: "tenUnlocked")
+        let window = app.windows.firstMatch.frame
+        try XCTSkipIf(window.height < 800, "on a short phone the gap under the key gives way to the content")
+
+        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.12, accuracy: 0.02)
+        choose(keyPosition: "Raised")
+        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.21, accuracy: 0.01)
+        choose(keyPosition: "High")
+        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.30, accuracy: 0.01)
+        choose(keyPosition: "Bottom")
+        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.12, accuracy: 0.02)
+    }
+
+    @MainActor
+    private func choose(keyPosition: String) {
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons[keyPosition].waitForExistence(timeout: 5))
+        app.buttons[keyPosition].tap()
+        XCTAssertTrue(app.buttons[keyPosition].isSelected)
+        app.buttons["back"].tap()
+    }
+
+    @MainActor
+    private func keyCentreAsShareOfScreenHeightAboveBottomEdge() -> CGFloat {
+        app.buttons["Key"].tap()
         let paddle = app.otherElements["Key"]
         XCTAssertTrue(paddle.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame
-        try XCTSkipIf(window.height < 800, "on a short phone the gap under the key gives way to the content")
-        let keyCentreAboveBottomEdge = (window.maxY - paddle.frame.midY) / window.height
-        XCTAssertEqual(keyCentreAboveBottomEdge, 0.30, accuracy: 0.01)
-        XCTAssertEqual(paddle.frame.height, 104)
+        let share = (window.maxY - paddle.frame.midY) / window.height
+        XCTAssertEqual(paddle.frame.height, 104, accuracy: 0.01)
         XCTAssertLessThan(app.staticTexts["target"].frame.maxY, paddle.frame.minY)
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+        return share
     }
 
     /// Where the parts that must never move sit: the back button, the meter and the paddle.
