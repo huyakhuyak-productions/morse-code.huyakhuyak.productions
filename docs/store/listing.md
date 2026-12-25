@@ -88,6 +88,16 @@ A drill opened in a hurry, or tapped twice, keeps its sound.
 Home fits the iPhone SE.
 ```
 
+### What's New in 1.2
+
+```text
+Two new choices in Settings, under Keying.
+
+Key position: keep the key at the bottom of the screen, or raise it to where your thumb rests.
+
+Previous letter: above the letter to key, see the letter that is one dot or dash shorter. W above P, E above A.
+```
+
 ## Submission
 
 Version 1.0 with build 4 was submitted for App Review on 2026-10-21 with automatic release on
