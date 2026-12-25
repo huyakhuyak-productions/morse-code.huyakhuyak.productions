@@ -132,11 +132,12 @@ final class KeyingUITests: XCTestCase {
     }
 
     @MainActor
-    func testKeySitsWhereTheThumbRests() {
+    func testKeySitsWhereTheThumbRests() throws {
         launch(["--screen", "keying", "--first-target", "K"], fixture: "tenUnlocked")
         let paddle = app.otherElements["Key"]
         XCTAssertTrue(paddle.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame
+        try XCTSkipIf(window.height < 800, "on a short phone the gap under the key gives way to the content")
         let keyCentreAboveBottomEdge = (window.maxY - paddle.frame.midY) / window.height
         XCTAssertEqual(keyCentreAboveBottomEdge, 0.30, accuracy: 0.01)
         XCTAssertEqual(paddle.frame.height, 104)

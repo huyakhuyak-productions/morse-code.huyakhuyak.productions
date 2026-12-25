@@ -121,7 +121,7 @@ struct KeyingView: View {
                 .font(LampFont.body(17))
                 .foregroundStyle(palette.fg)
                 .multilineTextAlignment(.center)
-                .frame(minHeight: 24)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
                 .accessibilityIdentifier("status")
@@ -155,6 +155,9 @@ struct KeyingView: View {
     private func statusLine(_ model: KeyingModel) -> some View {
         let live = model.phase == .keying && !model.keyed.isEmpty
         return ZStack {
+            Text(KeyingCopy.twoLinesOfStatus)
+                .hidden()
+                .accessibilityHidden(true)
             if live {
                 // A run of presses has no end: the pattern keeps to one line and loses its start.
                 Text(model.status)
@@ -265,6 +268,8 @@ nonisolated enum PreviousLetterMetrics {
 }
 
 nonisolated enum KeyingCopy {
+    static let twoLinesOfStatus = " \n "
+
     static func previousLetter(_ previous: Character) -> String {
         "Previous letter \(previous)"
     }

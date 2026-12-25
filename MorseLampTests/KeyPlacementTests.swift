@@ -23,7 +23,7 @@ struct KeyPlacementTests {
     }
 
     @Test(arguments: [DynamicTypeSize.large, .xxLarge], [false, true])
-    func keyingFitsTheSmallestPhone(typeSize: DynamicTypeSize, showsPreviousLetter: Bool) {
+    func keyingFitsTheSmallestPhoneWithTwoLinesOfStatusAndTheSmallestGap(typeSize: DynamicTypeSize, showsPreviousLetter: Bool) {
         let app = AppModel(
             store: MemoryStateStore(),
             launch: .init(arguments: ["MorseLamp", "--fixture", "tenUnlocked", "--first-target", "P", "--silent-audio"])

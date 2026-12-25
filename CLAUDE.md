@@ -126,9 +126,12 @@ interruptions.
   stop lining up. `homeFitsTheSmallestPhone` measures the page at 375 x 647 pt.
 - The keying drill's key has its centre 30% of the screen height above the bottom edge, where a
   thumb rests (`KeyPlacement`). The gap under it is flexible with `layoutPriority(1)`: it fills
-  first and, on a short phone, gives way first, down to 20 pt. The screen height comes from
+  first and, on a short phone, gives way first, down to 20 pt. A stack gives the priority child
+  everything above the other children's minimum sizes, and a wrapping `Text` has a minimum of one
+  line: the status line is `fixedSize` vertically and always two lines tall, or the gap would cut
+  it to one line on an iPhone SE and the key would move when it wraps. The screen height comes from
   `onGeometryChange`, not a `GeometryReader`, which would accept any size and blind
-  `keyingFitsTheSmallestPhone`. `KeyingView` takes an optional ready-made model for that test.
+  the fit test in `KeyPlacementTests`. `KeyingView` takes an optional ready-made model for that test.
 - "Previous letter" (Settings, Keying, off by default) shows the character that is one element
   shorter above the keying target (`Morse.previous(of:)`: W for P). E, T, 0, 2, 8 and 9 have
   none. Its slot has a fixed height and exists only while the setting is on. Keying drill only.
