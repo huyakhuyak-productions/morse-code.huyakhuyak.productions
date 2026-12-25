@@ -14,6 +14,11 @@ struct SettingsCopyTests {
         #expect(SettingsCopy.showsCodesExplanation == "Off is how Morse is taught: hear a letter before you see it.")
     }
 
+    @Test func previousLetterCopy() {
+        #expect(SettingsCopy.previousLetterExplanation == "Above the letter to key, the letter that is one dot or dash shorter: W above P.")
+        #expect(KeyingCopy.previousLetter("W") == "Previous letter W")
+    }
+
     @Test func paceCopy() {
         #expect(UnlockPace.allCases.map(SettingsCopy.paceLabel) == ["Relaxed", "Standard", "Strict"])
         #expect(SettingsCopy.paceExplanation(.relaxed) == "New letters come quickly. Expect to revisit some.")

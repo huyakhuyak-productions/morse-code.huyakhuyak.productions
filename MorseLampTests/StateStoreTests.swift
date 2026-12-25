@@ -88,6 +88,23 @@ struct StateStoreTests {
         #expect(encoded.contains(#""codesOnLocked":true"#))
     }
 
+    @Test func previousLetterIsOffUntilSwitchedOnAndSurvivesASave() throws {
+        #expect(!Settings().showsPreviousLetter)
+        let older = Data(#"{"settings":{"wpm":22}}"#.utf8)
+        #expect(try !JSONDecoder().decode(AppState.self, from: older).settings.showsPreviousLetter)
+        var settings = Settings()
+        settings.showsPreviousLetter = true
+        let saved = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(Settings.self, from: saved).showsPreviousLetter)
+    }
+
+    @Test func previousLetterOfTheWrongTypeFallsBackToOffAndKeepsTheRest() throws {
+        let json = Data(#"{"settings":{"showsPreviousLetter":"yes","wpm":22}}"#.utf8)
+        let settings = try JSONDecoder().decode(AppState.self, from: json).settings
+        #expect(!settings.showsPreviousLetter)
+        #expect(settings.wpm == 22)
+    }
+
     @Test func launchConfigurationParses() {
         let c = LaunchConfiguration(arguments: ["MorseLamp", "--fixture", "tenUnlocked", "--rng-seed", "42", "--silent-audio"])
         #expect(c == LaunchConfiguration(resetState: false, fixture: "tenUnlocked", rngSeed: 42, silentAudio: true))

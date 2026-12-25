@@ -90,6 +90,9 @@ struct KeyingView: View {
         return VStack(spacing: 0) {
             DrillTopBar(unlocked: progress.unlockedCount, hasNext: progress.next != nil, nextFraction: app.outlook.fraction)
             Spacer(minLength: 0)
+            if app.state.settings.showsPreviousLetter {
+                PreviousLetter(of: model.target)
+            }
             Text(String(model.target))
                 .font(LampFont.glyph(212))
                 .tracking(-0.05 * 212)
@@ -226,6 +229,44 @@ private struct StrictReadout: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Code(elements: elements).spokenDescription)
+    }
+}
+
+private struct PreviousLetter: View {
+    private let previous: Character?
+
+    @Environment(\.palette) private var palette
+
+    init(of target: Character) {
+        previous = Morse.previous(of: target)
+    }
+
+    var body: some View {
+        ZStack {
+            if let previous {
+                CrossfadeText(String(previous))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(KeyingCopy.previousLetter(previous))
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilityIdentifier("previous-letter")
+                    .transition(.opacity)
+            }
+        }
+        .font(LampFont.glyph(PreviousLetterMetrics.glyphSize))
+        .foregroundStyle(palette.fgDim)
+        .frame(height: PreviousLetterMetrics.slotHeight)
+        .animation(.lamp(0.2), value: previous)
+    }
+}
+
+nonisolated enum PreviousLetterMetrics {
+    static let glyphSize: CGFloat = 28
+    static let slotHeight: CGFloat = 32
+}
+
+nonisolated enum KeyingCopy {
+    static func previousLetter(_ previous: Character) -> String {
+        "Previous letter \(previous)"
     }
 }
 

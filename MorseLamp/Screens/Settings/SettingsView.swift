@@ -46,6 +46,7 @@ nonisolated enum SettingsCopy {
         return moment.formatted(style)
     }
     static let speedExplanation = "15 or above trains your ear best"
+    static let previousLetterExplanation = "Above the letter to key, the letter that is one dot or dash shorter: W above P."
     static let showsCodesExplanation = "Off is how Morse is taught: hear a letter before you see it."
     static let relearnTitle = "Relearn my rhythm?"
     static let relearnMessage = "The key will measure your dot length again from your next matched characters."
@@ -99,6 +100,7 @@ struct SettingsView: View {
                     }
                     group("Keying") {
                         LampSwitch("Strict timing", isOn: $app.state.settings.strictTiming)
+                        LampSwitch("Previous letter", explanation: SettingsCopy.previousLetterExplanation, isOn: $app.state.settings.showsPreviousLetter)
                         PrimaryButton("Relearn my rhythm", role: .muted) { confirmingRelearn = true }
                             .accessibilityFocused($focus, equals: .relearn)
                     }

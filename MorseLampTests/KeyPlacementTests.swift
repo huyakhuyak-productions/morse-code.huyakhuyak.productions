@@ -22,12 +22,13 @@ struct KeyPlacementTests {
         #expect(KeyPlacement.gapBelowKey(screenHeight: 0, bottomSafeArea: 0) == 20)
     }
 
-    @Test(arguments: [DynamicTypeSize.large, .xxLarge])
-    func keyingFitsTheSmallestPhone(typeSize: DynamicTypeSize) {
+    @Test(arguments: [DynamicTypeSize.large, .xxLarge], [false, true])
+    func keyingFitsTheSmallestPhone(typeSize: DynamicTypeSize, showsPreviousLetter: Bool) {
         let app = AppModel(
             store: MemoryStateStore(),
             launch: .init(arguments: ["MorseLamp", "--fixture", "tenUnlocked", "--first-target", "P", "--silent-audio"])
         )
+        app.state.settings.showsPreviousLetter = showsPreviousLetter
         let model = KeyingModel(app: app, tone: app.tone, haptics: app.haptics)
         let keying = KeyingView(practice: nil, path: .constant([]), model: model)
             .environment(app)

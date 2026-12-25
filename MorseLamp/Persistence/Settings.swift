@@ -34,6 +34,7 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
     /// Show each letter's code in the grid and the letter sheet. Off is the Koch default: hear a
     /// letter before you see it.
     var showsCodes = false
+    var showsPreviousLetter = false
     /// How quickly new characters unlock.
     var pace = UnlockPace.standard
     /// Correct answers that make a day count.
@@ -55,6 +56,7 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
         haptics = try c.decodeIfPresent(Bool.self, forKey: .haptics) ?? haptics
         theme = try c.decodeIfPresent(Theme.self, forKey: .theme) ?? theme
         showsCodes = try c.decodeIfPresent(Bool.self, forKey: .showsCodes) ?? showsCodes
+        showsPreviousLetter = (try? c.decodeIfPresent(Bool.self, forKey: .showsPreviousLetter)) ?? showsPreviousLetter
         // An unknown value from a newer build falls back instead of failing the whole file.
         pace = (try? c.decodeIfPresent(UnlockPace.self, forKey: .pace)) ?? pace
         dailyGoal = (try? c.decodeIfPresent(DailyGoal.self, forKey: .dailyGoal)) ?? dailyGoal
@@ -64,7 +66,7 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case strictTiming, answerMode, wpm, pitchHz, haptics, theme, pace, dailyGoal, reminderOn, reminderMinutes
+        case strictTiming, showsPreviousLetter, answerMode, wpm, pitchHz, haptics, theme, pace, dailyGoal, reminderOn, reminderMinutes
         /// The switch once governed locked letters only; the key stays so saved files still apply.
         case showsCodes = "codesOnLocked"
     }

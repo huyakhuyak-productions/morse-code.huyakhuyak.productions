@@ -30,6 +30,14 @@ public enum Morse {
         table[character]
     }
 
+    public static func previous(of character: Character) -> Character? {
+        guard let code = table[character] else { return nil }
+        let withoutLastElement = Code(elements: Array(code.elements.dropLast()))
+        return characterByCode[withoutLastElement]
+    }
+
+    private static let characterByCode: [Code: Character] = Dictionary(uniqueKeysWithValues: table.map { ($1, $0) })
+
     private static let table: [Character: Code] = {
         let raw: [Character: String] = [
             "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.",

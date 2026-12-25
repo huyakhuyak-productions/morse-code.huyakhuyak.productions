@@ -109,6 +109,29 @@ final class KeyingUITests: XCTestCase {
     }
 
     @MainActor
+    func testPreviousLetterShowsOnceSwitchedOn() {
+        launch(["--first-target", "P"], fixture: "tenUnlocked")
+        app.buttons["Key"].tap()
+        XCTAssertTrue(app.staticTexts["target"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["target"].label, "P")
+        XCTAssertFalse(app.staticTexts["previous-letter"].exists)
+        let keyWithoutPreviousLetter = app.otherElements["Key"].frame
+        app.buttons["back"].tap()
+
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.switches["Previous letter"].waitForExistence(timeout: 5))
+        app.switches["Previous letter"].tap()
+        app.buttons["back"].tap()
+        app.buttons["Key"].tap()
+
+        let previous = app.staticTexts["previous-letter"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        XCTAssertEqual(previous.label, "Previous letter W")
+        XCTAssertLessThanOrEqual(previous.frame.maxY, app.staticTexts["target"].frame.minY)
+        XCTAssertEqual(app.otherElements["Key"].frame, keyWithoutPreviousLetter)
+    }
+
+    @MainActor
     func testKeySitsWhereTheThumbRests() {
         launch(["--screen", "keying", "--first-target", "K"], fixture: "tenUnlocked")
         let paddle = app.otherElements["Key"]

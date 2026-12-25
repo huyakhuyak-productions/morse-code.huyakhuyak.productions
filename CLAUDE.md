@@ -124,6 +124,14 @@ interruptions.
 - Home's grid is rows in stacks so its cells can give up height on an iPhone SE (48 to 66 pt). A
   cell is `minWidth: 0`: in an `HStack` a cell otherwise grows to its code's width and the columns
   stop lining up. `homeFitsTheSmallestPhone` measures the page at 375 x 647 pt.
+- The keying drill's key has its centre 30% of the screen height above the bottom edge, where a
+  thumb rests (`KeyPlacement`). The gap under it is flexible with `layoutPriority(1)`: it fills
+  first and, on a short phone, gives way first, down to 20 pt. The screen height comes from
+  `onGeometryChange`, not a `GeometryReader`, which would accept any size and blind
+  `keyingFitsTheSmallestPhone`. `KeyingView` takes an optional ready-made model for that test.
+- "Previous letter" (Settings, Keying, off by default) shows the character that is one element
+  shorter above the keying target (`Morse.previous(of:)`: W for P). E, T, 0, 2, 8 and 9 have
+  none. Its slot has a fixed height and exists only while the setting is on. Keying drill only.
 - A row whose length comes from input goes in `FittedRow` (the keying readouts): fixed-size shapes
   in an `HStack` cannot shrink, and one row wider than the screen widens the whole column, which
   moves the top bar and the paddle off both edges.
