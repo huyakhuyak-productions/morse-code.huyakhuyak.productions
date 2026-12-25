@@ -124,15 +124,16 @@ interruptions.
 - Home's grid is rows in stacks so its cells can give up height on an iPhone SE (48 to 66 pt). A
   cell is `minWidth: 0`: in an `HStack` a cell otherwise grows to its code's width and the columns
   stop lining up. `homeFitsTheSmallestPhone` measures the page at 375 x 647 pt.
-- "Key position" (Settings, Keying) places the keying drill's key: Bottom is the default (20 pt
-  above the safe area), Raised has the key's centre 21% of the screen height above the bottom
-  edge, High 30%, where a thumb rests (`KeyPosition`, `KeyPlacement`). The gap under it is flexible with `layoutPriority(1)`: it fills
-  first and, on a short phone, gives way first, down to 20 pt. A stack gives the priority child
-  everything above the other children's minimum sizes, and a wrapping `Text` has a minimum of one
-  line: the status line is `fixedSize` vertically and always two lines tall, or the gap would cut
-  it to one line on an iPhone SE and the key would move when it wraps. The screen height comes from
-  `onGeometryChange`, not a `GeometryReader`, which would accept any size and blind
-  the fit test in `KeyPlacementTests`. `KeyingView` takes an optional ready-made model for that test.
+- "Key position" (Settings, Keying) places the keying drill's key: Bottom is the default (a fixed
+  20 pt above the safe area), Raised has the key's centre 21% of the screen height above the
+  bottom edge, High 30%, where a thumb rests (`KeyPosition`, `KeyPlacement`). For Raised and High
+  the gap under the key is flexible with `layoutPriority(1)`: it fills first and, on a short
+  phone, gives way first, down to 20 pt. A stack gives the priority child everything above the
+  other children's minimum sizes, and a wrapping `Text` has a minimum of one line: the status
+  line is `fixedSize` vertically and always two lines tall, or the gap would cut it to one line
+  on an iPhone SE and the key would move when it wraps. The screen height comes from
+  `onGeometryChange`, not a `GeometryReader`, which would accept any size and blind the fit test
+  in `KeyPlacementTests`. `KeyingView` takes an optional ready-made model for that test.
 - "Previous letter" (Settings, Keying, off by default) shows the character that is one element
   shorter above the keying target (`Morse.previous(of:)`: W for P). E, T, 0, 2, 8 and 9 have
   none. Its slot has a fixed height and exists only while the setting is on. Keying drill only.

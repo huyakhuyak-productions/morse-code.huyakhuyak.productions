@@ -24,9 +24,9 @@ struct KeyPlacementTests {
         #expect(abs(gap - 176.2) < 0.001)
     }
 
-    @Test(arguments: [CGFloat(667), 874, 956])
-    func bottomKeepsTheOriginalMarginOnEveryScreen(screenHeight: CGFloat) {
-        #expect(KeyPlacement.gapBelowKey(at: .bottom, on: .init(height: screenHeight, bottomSafeArea: 34)) == 20)
+    @Test(arguments: [CGFloat(667), 874, 956], [CGFloat(0), 34])
+    func bottomKeepsTheOriginalMarginOnEveryScreen(screenHeight: CGFloat, bottomSafeArea: CGFloat) {
+        #expect(KeyPlacement.gapBelowKey(at: .bottom, on: .init(height: screenHeight, bottomSafeArea: bottomSafeArea)) == 20)
     }
 
     @Test(arguments: KeyPosition.allCases)

@@ -137,13 +137,17 @@ final class KeyingUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         try XCTSkipIf(window.height < 800, "on a short phone the gap under the key gives way to the content")
 
-        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.12, accuracy: 0.02)
+        let homeIndicatorArea: CGFloat = 34
+        let originalMargin: CGFloat = 20
+        let halfKey: CGFloat = 52
+        let bottom = (homeIndicatorArea + originalMargin + halfKey) / window.height
+        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), bottom, accuracy: 0.002)
         choose(keyPosition: "Raised")
         XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.21, accuracy: 0.01)
         choose(keyPosition: "High")
         XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.30, accuracy: 0.01)
         choose(keyPosition: "Bottom")
-        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), 0.12, accuracy: 0.02)
+        XCTAssertEqual(keyCentreAsShareOfScreenHeightAboveBottomEdge(), bottom, accuracy: 0.002)
     }
 
     @MainActor
