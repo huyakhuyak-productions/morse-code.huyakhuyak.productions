@@ -62,6 +62,14 @@ system threads (audio render block, haptic engine handlers) must be `@Sendable`.
   the swipe; without that, the touch recogniser SwiftUI leaves behind after a dismissed Lamp sheet
   claims the touch and the swipe is dead until the next push.
 
+## Settings
+
+- A new setting decodes with `decodeIfPresent` (or `try?` for a convenience) so an older file loads.
+- "Unlock pace" defaults to Relaxed since 1.2. Every save writes the pace, so a file from before
+  1.2 holds `standard` whether or not it was chosen: `Settings.init(from:)` moves `standard` to
+  Relaxed once, when the file has no `movedFromStandardToRelaxedPace` key, which every save now
+  writes. The launch fixtures pin Standard, the rule their numbers are built from.
+
 ## Daily goal
 
 - `AppModel.record(_:_:correct:)` is the only way a scored answer enters the app. It logs the

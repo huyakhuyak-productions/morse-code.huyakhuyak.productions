@@ -38,6 +38,7 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
     var showsPreviousLetter = false
     /// How quickly new characters unlock.
     var pace = UnlockPace.relaxed
+    private var movedFromStandardToRelaxedPace = true
     /// Correct answers that make a day count.
     var dailyGoal = DailyGoal.standard
     /// The learner wants a reminder. Whether iOS allows one is asked each time, never stored.
@@ -61,6 +62,8 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
         showsPreviousLetter = (try? c.decodeIfPresent(Bool.self, forKey: .showsPreviousLetter)) ?? showsPreviousLetter
         // An unknown value from a newer build falls back instead of failing the whole file.
         pace = (try? c.decodeIfPresent(UnlockPace.self, forKey: .pace)) ?? pace
+        let savedBeforeRelaxedBecameTheDefault = !c.contains(.movedFromStandardToRelaxedPace)
+        if savedBeforeRelaxedBecameTheDefault, pace == .standard { pace = .relaxed }
         dailyGoal = (try? c.decodeIfPresent(DailyGoal.self, forKey: .dailyGoal)) ?? dailyGoal
         // The reminder fields are conveniences: one of the wrong type falls back to its default.
         reminderOn = (try? c.decodeIfPresent(Bool.self, forKey: .reminderOn)) ?? reminderOn
@@ -68,7 +71,7 @@ nonisolated struct Settings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case strictTiming, keyPosition, showsPreviousLetter, answerMode, wpm, pitchHz, haptics, theme, pace, dailyGoal, reminderOn, reminderMinutes
+        case strictTiming, keyPosition, showsPreviousLetter, answerMode, wpm, pitchHz, haptics, theme, pace, movedFromStandardToRelaxedPace, dailyGoal, reminderOn, reminderMinutes
         /// The switch once governed locked letters only; the key stays so saved files still apply.
         case showsCodes = "codesOnLocked"
     }

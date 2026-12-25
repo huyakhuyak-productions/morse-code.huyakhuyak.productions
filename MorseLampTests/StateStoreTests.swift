@@ -10,10 +10,32 @@ struct StateStoreTests {
         let state = try JSONDecoder().decode(AppState.self, from: json)
         #expect(state.settings.pace == .relaxed)
         #expect(state.settings.wpm == 22)
-        let standard = Data(#"{"settings":{"pace":"standard"}}"#.utf8)
-        #expect(try JSONDecoder().decode(AppState.self, from: standard).settings.pace == .standard)
         let strict = Data(#"{"settings":{"pace":"strict"}}"#.utf8)
         #expect(try JSONDecoder().decode(AppState.self, from: strict).settings.pace == .strict)
+    }
+
+    @Test func standardSavedBeforeRelaxedBecameTheDefaultMovesToRelaxedOnce() throws {
+        let savedByAnEarlierBuild = Data(#"{"settings":{"pace":"standard","wpm":22}}"#.utf8)
+        var settings = try JSONDecoder().decode(AppState.self, from: savedByAnEarlierBuild).settings
+        #expect(settings.pace == .relaxed)
+        #expect(settings.wpm == 22)
+
+        settings.pace = .standard
+        let savedAfterTheLearnerChoseStandardAgain = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(Settings.self, from: savedAfterTheLearnerChoseStandardAgain).pace == .standard)
+    }
+
+    @Test(arguments: [UnlockPace.relaxed, .strict])
+    func otherPacesSavedBeforeRelaxedBecameTheDefaultStay(pace: UnlockPace) throws {
+        let savedByAnEarlierBuild = Data(#"{"settings":{"pace":"\#(pace.rawValue)"}}"#.utf8)
+        #expect(try JSONDecoder().decode(AppState.self, from: savedByAnEarlierBuild).settings.pace == pace)
+    }
+
+    @Test func aNewInstallKeepsStandardOnceChosen() throws {
+        var settings = Settings()
+        settings.pace = .standard
+        let saved = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(Settings.self, from: saved).pace == .standard)
     }
 
     /// Unreadable nudges or guided rounds are dropped without failing the rest of the file.

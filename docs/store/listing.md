@@ -97,7 +97,7 @@ Key position: keep the key at the bottom of the screen, or raise it to where you
 
 Previous letter: above the letter to key, see the letter that is one dot or dash shorter. W above P, E above A.
 
-A new install now unlocks letters at the Relaxed pace. Change it under Unlock pace.
+New letters now unlock at the Relaxed pace. If you were on Standard, you have been moved to Relaxed; change it under Unlock pace.
 ```
 
 ## Submission
