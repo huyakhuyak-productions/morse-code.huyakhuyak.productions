@@ -147,7 +147,7 @@ the project), commits `🔖 Build <n>`, archives for `generic/platform=iOS` into
 `$TMPDIR/MorseLamp-<n>.xcarchive`, and exports with `scripts/ExportOptions.plist`
 (`app-store-connect`, `destination upload`). `--dry-run` prints the commands. It authenticates
 with the Apple ID signed into Xcode; if that fails, export `ASC_KEY_PATH` (a `.p8` kept outside
-the repo), `ASC_KEY_ID` and `ASC_ISSUER_ID` and run it again. Marketing version is `1.1`, raised by
+the repo), `ASC_KEY_ID` and `ASC_ISSUER_ID` and run it again. Marketing version is `1.1.1`, raised by
 hand in every target's build settings at once. The App Store Connect record (id 6824568488) is named
 "Morse Lamp: Learn Morse Code" because "Morse Lamp" was taken; the bundle display name stays
 "Morse Lamp", and `web/src/lib/site.ts` carries the id for the Smart App Banner meta.

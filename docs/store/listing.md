@@ -76,6 +76,18 @@ Append this to the notes when 1.1 is submitted:
 New in 1.1: a daily goal with a streak, an optional daily reminder and a Live Activity. The reminder is off by default; the app asks for notification permission only after the user turns it on or accepts the in-app offer. Reminders are local notifications scheduled on the device. The Live Activity is started and updated on the device with ActivityKit; the app has no push entitlement and no server. To see it: Settings > Daily reminder on, allow notifications, set "Remind at" to a few minutes ahead, lock the phone.
 ```
 
+### What's New in 1.1.1
+
+```text
+Fixes for fast fingers.
+
+Keying a long run of dots and dashes no longer pushes the back button and the key off the screen.
+
+A drill opened in a hurry, or tapped twice, keeps its sound.
+
+Home fits the iPhone SE.
+```
+
 ## Submission
 
 Version 1.0 with build 4 was submitted for App Review on 2026-10-21 with automatic release on
