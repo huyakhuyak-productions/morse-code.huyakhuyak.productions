@@ -2,13 +2,15 @@ import Testing
 import MorseCore
 @testable import MorseLamp
 
-/// Counts `stop()` calls, so a test can tell whether leaving the drill stopped the engine.
+/// Records who asked for the engine and who gave it back, in order.
 @MainActor
-final class StopCountingTone: Tone {
-    private(set) var stops = 0
+final class UserRecordingTone: Tone {
+    enum Call: Equatable { case start(ToneUser), stop(ToneUser), stopAll }
+    private(set) var calls: [Call] = []
     nonisolated init() {}
-    func start() async {}
-    func stop() { stops += 1 }
+    func start(for user: ToneUser) async { calls.append(.start(user)) }
+    func stop(for user: ToneUser) { calls.append(.stop(user)) }
+    func stopAll() { calls.append(.stopAll) }
     nonisolated func keyDown() {}
     nonisolated func keyUp() {}
     func play(_ schedule: PlaybackSchedule) async -> Bool { true }
@@ -250,15 +252,13 @@ struct KeyingModelTests {
         #expect(!m.nudgePending)
     }
 
-    /// `SilentTone.keyUp` (which `disappear` calls) also darkens the lamp, so the engine stop is counted directly.
-    @Test func handOverKeepsToneRunning() {
+    /// The drill uses the engine under its own name, so leaving never stops it for another screen.
+    @Test func usesTheEngineAsTheKeyingDrill() async {
         let app = AppModel(store: MemoryStateStore(), launch: .init(arguments: ["MorseLamp", "--fixture", "fresh", "--silent-audio"]))
-        let tone = StopCountingTone()
+        let tone = UserRecordingTone()
         let m = KeyingModel(app: app, tone: tone, haptics: app.haptics, now: { 0 })
-        m.handOver(); m.disappear()
-        #expect(tone.stops == 0)
-        let plain = KeyingModel(app: app, tone: tone, haptics: app.haptics, now: { 0 })
-        plain.disappear()
-        #expect(tone.stops == 1)
+        await m.appear()
+        m.disappear()
+        #expect(tone.calls == [.start(.keying), .stop(.keying)])
     }
 }

@@ -49,8 +49,6 @@ final class ListeningModel {
     @ObservationIgnored private var roundID = 0
     /// The first `appear()` plays the prepared round; a later one during `.playing` leaves the sound alone.
     @ObservationIgnored private var isFirstPlay = true
-    /// The nudge is handing over to the keying drill, which keeps the shared engine running.
-    @ObservationIgnored private var isHandingOver = false
     /// The pending nudge has been stored as shown; it is stored once, when it becomes ready.
     @ObservationIgnored private var nudgeRecorded = false
 
@@ -88,7 +86,7 @@ final class ListeningModel {
     /// reveal or nudge parks the drill until the view hands over.
     func appear() async {
         haptics.isEnabled = app.state.settings.haptics
-        await tone.start()
+        await tone.start(for: .listening)
         tone.setPitch(app.state.settings.pitchHz)
         if revealPending != nil || nudgePending {
             parkInHold()
@@ -112,13 +110,8 @@ final class ListeningModel {
     func disappear() {
         roundTask?.cancel()
         roundTask = nil
-        if !isHandingOver { tone.stop() }
+        tone.stop(for: .listening)
         app.save()
-    }
-
-    /// The learner took the nudge: the next `disappear()` leaves the engine to the keying drill.
-    func handOver() {
-        isHandingOver = true
     }
 
     /// Clears the nudge without starting a round; used when the drill is leaving.

@@ -42,7 +42,6 @@ struct ListeningView: View {
                 NudgeSheet(isPresented: $showingNudge, from: .listening, next: next, character: app.nudgeCharacter) {
                     guard !path.isEmpty else { return }
                     tookNudge = true
-                    model?.handOver()
                     model?.dismissNudge()
                     path[path.count - 1] = .keying(practice: nil)
                 }
@@ -63,7 +62,7 @@ struct ListeningView: View {
         }
         .onDisappear { model?.disappear() }
         .onBackgroundReturn(leave: { model?.disappear() }) {
-            if reveal != nil { await app.tone.start() } else { await model?.appear() }
+            if reveal != nil { await app.tone.start(for: .listening) } else { await model?.appear() }
         }
     }
 

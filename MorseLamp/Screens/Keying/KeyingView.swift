@@ -43,7 +43,6 @@ struct KeyingView: View {
                 NudgeSheet(isPresented: $showingNudge, from: .keying, next: next, character: app.nudgeCharacter) {
                     guard !path.isEmpty else { return }
                     tookNudge = true
-                    model?.handOver()
                     model?.dismissNudge()
                     path[path.count - 1] = .listening
                 }
@@ -65,7 +64,7 @@ struct KeyingView: View {
         .onDisappear { model?.disappear() }
         .onBackgroundReturn(leave: { model?.disappear() }) {
             // Under the reveal only the engine needs restarting; the drill resumes after "Keep going".
-            if reveal != nil { await app.tone.start() } else { await model?.appear() }
+            if reveal != nil { await app.tone.start(for: .keying) } else { await model?.appear() }
         }
         .onChange(of: model?.didFinishPractice ?? false) { _, finished in
             if finished { dismiss() }

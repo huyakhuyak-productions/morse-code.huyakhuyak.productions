@@ -233,7 +233,7 @@ final class AppModel {
     /// The scene left the screen: go quiet, save, and leave reminders that match what was done today.
     func sceneEnteredBackground() {
         sceneIsActive = false
-        tone.stop()
+        tone.stopAll()
         save()
         scheduleSync()
     }

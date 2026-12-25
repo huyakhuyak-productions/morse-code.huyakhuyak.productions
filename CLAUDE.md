@@ -104,12 +104,24 @@ system threads (audio render block, haptic engine handlers) must be `@Sendable`.
 
 ## Audio
 
-One `ToneEngine` is shared by the home sheet, both drills and Settings. Drills start it on
-appear and stop it on disappear; the app stops it on background and the shared
-`onBackgroundReturn` modifier restarts it. The letter sheet must not stop it when it hands
-over to the practice drill (the sheet's disappearance fires after the drill has started). The drill that leaves through the
-nudge's "Listen now" / "Key now" calls `handOver()` first, so its `disappear()` leaves the shared
-engine running for the arriving drill.
+One `ToneEngine` is shared by the home sheet, both drills and Settings. Each of them is a
+`ToneUser`: it calls `start(for:)` on appear and `stop(for:)` on disappear, and the engine stops
+only when its last user leaves. A screen that leaves is told so after the screen that arrives has
+started (a nudge's "Listen now", Practice from the letter sheet, back then straight into the other
+drill), so a `stop` with no name on it used to silence the arriving screen for good. The app calls
+`stopAll()` on background and the shared `onBackgroundReturn` modifier restarts the engine.
+
+A second `play` replaces the first: the superseded call returns false at once and clears only its
+own schedule. It must never call the unscoped `clearSchedule()`, which is for `stopAll` and
+interruptions.
+
+## Layout
+
+- Home opens screens through `HomeView.open`, which does nothing unless Home is the top screen:
+  its buttons still take taps while a pushed screen slides in.
+- A row whose length comes from input goes in `FittedRow` (the keying readouts): fixed-size shapes
+  in an `HStack` cannot shrink, and one row wider than the screen widens the whole column, which
+  moves the top bar and the paddle off both edges.
 
 ## Release assets
 

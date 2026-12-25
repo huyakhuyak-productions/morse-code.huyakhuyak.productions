@@ -163,16 +163,16 @@ struct SettingsView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task {
-            await app.tone.start()
+            await app.tone.start(for: .settings)
             app.tone.setPitch(app.state.settings.pitchHz)
         }
         .onDisappear {
-            app.tone.stop()
+            app.tone.stop(for: .settings)
             app.save()
         }
         .onBackgroundReturn {
             // The app stops the engine on background; Play sample and the pitch preview need it back.
-            await app.tone.start()
+            await app.tone.start(for: .settings)
         }
         .onChange(of: app.state.settings) { _, settings in
             app.haptics.isEnabled = settings.haptics

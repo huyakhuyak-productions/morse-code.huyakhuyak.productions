@@ -3,12 +3,41 @@ import MorseCore
 import Synchronization
 import os
 
+/// A screen that needs the engine running while it is shown.
+nonisolated enum ToneUser: Hashable, Sendable {
+    case keying, listening, settings, letterSheet
+}
+
+/// Who needs the engine right now. Screens overlap while one replaces another, and the screen
+/// that leaves is told so after the screen that arrives has started: only the last user to
+/// leave may stop the engine.
+nonisolated struct ToneUsers: Equatable, Sendable {
+    private var users: Set<ToneUser> = []
+
+    mutating func join(_ user: ToneUser) {
+        users.insert(user)
+    }
+
+    /// True when nobody is left and the engine can stop.
+    mutating func leave(_ user: ToneUser) -> Bool {
+        users.remove(user)
+        return users.isEmpty
+    }
+
+    mutating func clear() {
+        users.removeAll()
+    }
+}
+
 /// The sound of the key and of played characters, plus the lamp that follows it.
 nonisolated protocol Tone: AnyObject, Sendable {
-    /// Configures the audio session and engine and starts observing interruptions and routes.
-    @MainActor func start() async
-    /// Closes the gate, ends any playback, stops the engine and clears the lamp.
-    @MainActor func stop()
+    /// Configures the audio session and engine and starts observing interruptions and routes,
+    /// unless another user already has them running.
+    @MainActor func start(for user: ToneUser) async
+    /// `user` no longer needs the engine. It stops, as in `stopAll`, once no user is left.
+    @MainActor func stop(for user: ToneUser)
+    /// Closes the gate, ends any playback, stops the engine and clears the lamp, whoever is using it.
+    @MainActor func stopAll()
     /// Opens the gate. Safe from the touch handler; the lamp lights on the main actor.
     func keyDown()
     func keyUp()
@@ -174,6 +203,7 @@ nonisolated final class ToneEngine: Tone {
     @MainActor private var observers: [any NSObjectProtocol] = []
     @MainActor private var volumeObservation: NSKeyValueObservation?
     @MainActor private var isActive = false
+    @MainActor private var users = ToneUsers()
 
     /// Called on an audio interruption, after playback has been cut.
     @MainActor var onInterruption: (@MainActor () -> Void)?
@@ -194,7 +224,8 @@ nonisolated final class ToneEngine: Tone {
 
     // MARK: Tone
 
-    @MainActor func start() async {
+    @MainActor func start(for user: ToneUser) async {
+        users.join(user)
         guard !isActive else { return }
         isActive = true
         let session = AVAudioSession.sharedInstance()
@@ -210,7 +241,12 @@ nonisolated final class ToneEngine: Tone {
         startEngine()
     }
 
-    @MainActor func stop() {
+    @MainActor func stop(for user: ToneUser) {
+        if users.leave(user) { stopAll() }
+    }
+
+    @MainActor func stopAll() {
+        users.clear()
         renderer.gate.store(false, ordering: .releasing)
         renderer.clearSchedule()
         lamp.isLit = false
@@ -427,9 +463,18 @@ nonisolated final class SilentTone: Tone {
         self.lamp = lamp
     }
 
-    @MainActor func start() async {}
+    @MainActor private var users = ToneUsers()
 
-    @MainActor func stop() {
+    @MainActor func start(for user: ToneUser) async {
+        users.join(user)
+    }
+
+    @MainActor func stop(for user: ToneUser) {
+        if users.leave(user) { stopAll() }
+    }
+
+    @MainActor func stopAll() {
+        users.clear()
         keyed.store(false, ordering: .relaxed)
         lamp.isLit = false
         lamp.litElementIndex = nil

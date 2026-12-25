@@ -54,8 +54,6 @@ final class KeyingModel {
     @ObservationIgnored private var session: KeyingSession
     @ObservationIgnored private var hintedRetry = false
     @ObservationIgnored private var hasPressedThisVisit = false
-    /// The nudge is handing over to the listening drill, which keeps the shared engine running.
-    @ObservationIgnored private var isHandingOver = false
     /// The pending nudge has been stored as shown; it is stored once, when it becomes ready.
     @ObservationIgnored private var nudgeRecorded = false
     @ObservationIgnored private var holdTask: Task<Void, Never>?
@@ -94,7 +92,7 @@ final class KeyingModel {
     func appear() async {
         hasPressedThisVisit = false
         haptics.isEnabled = app.state.settings.haptics
-        await tone.start()
+        await tone.start(for: .keying)
         tone.setPitch(app.state.settings.pitchHz)
         // Backgrounded during a result hold: the hold task is gone, so move on to the next prompt here.
         if phase != .keying {
@@ -115,13 +113,8 @@ final class KeyingModel {
         keyed = []
         presses = []
         tone.keyUp()
-        if !isHandingOver { tone.stop() }
+        tone.stop(for: .keying)
         app.save()
-    }
-
-    /// The learner took the nudge: the next `disappear()` leaves the engine to the listening drill.
-    func handOver() {
-        isHandingOver = true
     }
 
     /// The nudge sheet closed; the prompt behind it is already on screen.

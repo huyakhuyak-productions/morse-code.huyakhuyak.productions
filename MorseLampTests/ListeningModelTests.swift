@@ -6,8 +6,9 @@ import MorseCore
 @MainActor
 private final class InterruptingTone: Tone {
     nonisolated init() {}
-    func start() async {}
-    func stop() {}
+    func start(for user: ToneUser) async {}
+    func stop(for user: ToneUser) {}
+    func stopAll() {}
     nonisolated func keyDown() {}
     nonisolated func keyUp() {}
     func play(_ schedule: PlaybackSchedule) async -> Bool { false }
@@ -238,13 +239,12 @@ struct ListeningModelTests {
         #expect(app.state.nudges.isEmpty)
     }
 
-    @Test func handOverKeepsToneRunning() {
-        let tone = StopCountingTone()
+    /// The drill uses the engine under its own name, so leaving never stops it for another screen.
+    @Test func usesTheEngineAsTheListeningDrill() async {
+        let tone = UserRecordingTone()
         let (m, _) = makeListening(fixture: "fresh", tone: tone)
-        m.handOver(); m.disappear()
-        #expect(tone.stops == 0)
-        let (plain, _) = makeListening(fixture: "fresh", tone: tone)
-        plain.disappear()
-        #expect(tone.stops == 1)
+        await m.appear()
+        m.disappear()
+        #expect(tone.calls == [.start(.listening), .stop(.listening)])
     }
 }
