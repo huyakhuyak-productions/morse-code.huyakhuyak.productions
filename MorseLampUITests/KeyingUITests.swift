@@ -79,13 +79,15 @@ final class KeyingUITests: XCTestCase {
         let paddle = app.otherElements["Key"]
         // Three bursts, each inside the silence that would end the character.
         for _ in 0..<3 { paddle.tap(withNumberOfTaps: 10, numberOfTouches: 1) }
-        let status = app.staticTexts["status"]
-        XCTAssertTrue(status.exists)
-        XCTAssertGreaterThan(status.label.count, 30, "the run was split before it could grow")
-        XCTAssertEqual(placement(), before)
+        let during = placement()
+        let readout = app.otherElements["readout"]
         let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThanOrEqual(status.frame.minX, window.minX)
-        XCTAssertLessThanOrEqual(status.frame.maxX, window.maxX)
+        let readoutFrame = readout.frame
+        // Read after the measurement: the long row was still drawn while it was taken.
+        XCTAssertGreaterThan(readout.label.components(separatedBy: " ").count, 12, "the run was split or cleared before it was measured")
+        XCTAssertEqual(during, before)
+        XCTAssertGreaterThanOrEqual(readoutFrame.minX, window.minX)
+        XCTAssertLessThanOrEqual(readoutFrame.maxX, window.maxX)
     }
 
     /// Strict timing draws a press at its real length: a press held for seconds must not widen the screen.
@@ -100,8 +102,10 @@ final class KeyingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["target"].waitForExistence(timeout: 5))
         let before = placement()
         app.otherElements["Key"].press(forDuration: 4)
-        XCTAssertTrue(app.staticTexts["status"].exists)
-        XCTAssertEqual(placement(), before)
+        let during = placement()
+        // Read after the measurement: the held press was still drawn while it was taken.
+        XCTAssertEqual(app.otherElements["readout"].label, "dash", "the press was cleared before it was measured")
+        XCTAssertEqual(during, before)
     }
 
     /// Where the parts that must never move sit: the back button, the meter and the paddle.
