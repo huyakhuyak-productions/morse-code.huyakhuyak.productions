@@ -35,7 +35,7 @@ struct HomeView: View {
                 Spacer()
                 DailyMeter(model.daily, style: .full)
                     .padding(.trailing, 4)
-                Button { path.append(.settings) } label: {
+                Button { open(.settings) } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(palette.fg)
@@ -68,11 +68,11 @@ struct HomeView: View {
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 6) {
-                    PrimaryButton("Listen") { path.append(.listening) }
+                    PrimaryButton("Listen") { open(.listening) }
                     captionView(.listening, caption: caption, identifier: "caption-listening")
                 }
                 VStack(spacing: 6) {
-                    PrimaryButton("Key") { path.append(.keying(practice: nil)) }
+                    PrimaryButton("Key") { open(.keying(practice: nil)) }
                     captionView(.keying, caption: caption, identifier: "caption-keying")
                 }
             }
@@ -84,7 +84,7 @@ struct HomeView: View {
         .modifier(CharacterSheetPresenter(isPresented: $showingSheet, character: sheetCharacter, onDismiss: {
             focusedCell = sheetCharacter
         }) { character in
-            path.append(.keying(practice: character))
+            open(.keying(practice: character))
         })
         .lampPresentation(isPresented: $showingReminderOffer, onDismiss: { model.closeReminderOffer() }) {
             ReminderOfferSheet(isPresented: $showingReminderOffer, minutes: model.state.settings.reminderMinutes) {
@@ -105,6 +105,13 @@ struct HomeView: View {
 }
 
 extension HomeView {
+    /// Opens a screen from Home, once. Home's buttons still take taps while the screen they
+    /// opened slides in, and a second tap used to push a second copy on top of the first.
+    private func open(_ route: Route) {
+        guard path.isEmpty else { return }
+        path = [route]
+    }
+
     /// One line under a button. Empty when the other drill is the suggested one; the row keeps its height.
     private func captionView(_ skill: Skill, caption: HomeCells.Caption?, identifier: String) -> some View {
         let text = caption?.skill == skill ? caption?.text ?? "" : ""

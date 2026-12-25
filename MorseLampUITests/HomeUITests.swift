@@ -1,6 +1,23 @@
 import XCTest
 
 final class HomeUITests: XCTestCase {
+    /// A double tap on a door opens one screen: a single back returns to Home.
+    @MainActor
+    func testADoubleTapOpensOneScreen() {
+        for door in ["Listen", "Key"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--fixture", "tenUnlocked", "--rng-seed", "1", "--silent-audio"]
+            app.launch()
+            XCTAssertTrue(app.buttons[door].waitForExistence(timeout: 5), door)
+            app.buttons[door].doubleTap()
+            let back = app.buttons["back"]
+            XCTAssertTrue(back.waitForExistence(timeout: 5), door)
+            back.tap()
+            XCTAssertTrue(back.waitForNonExistence(timeout: 3), door)
+            XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 3), door)
+        }
+    }
+
     private var app: XCUIApplication!
 
     nonisolated override func setUp() {
