@@ -74,7 +74,20 @@ nonisolated enum HomeCells {
     }
 }
 
-/// One grid cell: 66 pt tall, 14 pt radius, filled by level; locked cells fade to 22 %; the next
+/// The home grid's shape: six rows of six, 6 pt apart, each cell as tall as the screen allows.
+nonisolated enum HomeGrid {
+    static let columns = 6
+    static let gap: CGFloat = 6
+    static let tallestCell: CGFloat = 66
+    /// Still room for the glyph, its code and the level marks.
+    static let shortestCell: CGFloat = 48
+
+    static let rows: [[Character]] = stride(from: 0, to: Morse.gridOrder.count, by: columns).map {
+        Array(Morse.gridOrder[$0..<min($0 + columns, Morse.gridOrder.count)])
+    }
+}
+
+/// One grid cell: 66 pt tall where the screen has the room, 14 pt radius, filled by level; locked cells fade to 22 %; the next
 /// cell's ring fills clockwise from the top with the unlock distance.
 struct CellView: View {
     let character: Character
@@ -104,7 +117,7 @@ struct CellView: View {
             }
             .foregroundStyle(textColor)
             .frame(maxWidth: .infinity)
-            .frame(height: 66)
+            .frame(minHeight: HomeGrid.shortestCell, maxHeight: HomeGrid.tallestCell)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fill))
             .overlay {
                 if case .next(let fraction) = state {

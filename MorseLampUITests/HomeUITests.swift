@@ -1,6 +1,23 @@
 import XCTest
 
 final class HomeUITests: XCTestCase {
+    /// Home never scrolls, so on every phone its header stays under the status bar's edge and
+    /// its captions above the bottom of the screen.
+    @MainActor
+    func testHomeStaysInsideTheScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--fixture", "goalAlmostMet", "--now", "2026-11-24T12:00:00", "--rng-seed", "1", "--silent-audio"]
+        app.launch()
+        let settings = app.buttons["settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        let statusBar: CGFloat = 20
+        XCTAssertGreaterThanOrEqual(settings.frame.minY, statusBar)
+        let caption = app.staticTexts["caption-listening"]
+        XCTAssertTrue(caption.exists)
+        XCTAssertLessThanOrEqual(caption.frame.maxY, window.maxY)
+    }
+
     /// A double tap on a door opens one screen: a single back returns to Home.
     @MainActor
     func testADoubleTapOpensOneScreen() {

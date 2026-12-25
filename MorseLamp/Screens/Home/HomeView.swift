@@ -13,8 +13,6 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.palette) private var palette
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 6)
-
     var body: some View {
         let progress = model.state.progress
         let summary = HomeSummary(progress: progress, rule: model.rule)
@@ -51,20 +49,28 @@ struct HomeView: View {
             CrossfadeText(summary.runs, size: 17)
                 .foregroundStyle(palette.fg)
                 .fixedSize(horizontal: false, vertical: true)
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(Morse.gridOrder, id: \.self) { character in
-                    let state = HomeCells.state(of: character, in: progress, nextFraction: outlook.fraction)
-                    CellView(
-                        character: character,
-                        state: state,
-                        showsCode: model.state.settings.showsCodes
-                    ) {
-                        sheetCharacter = character
-                        showingSheet = true
+            // Rows in stacks, not a lazy grid: a grid cannot give height back, and on the smallest
+            // phone the page is taller than the screen unless the cells do.
+            VStack(spacing: HomeGrid.gap) {
+                ForEach(HomeGrid.rows, id: \.self) { row in
+                    HStack(spacing: HomeGrid.gap) {
+                        ForEach(row, id: \.self) { character in
+                            let state = HomeCells.state(of: character, in: progress, nextFraction: outlook.fraction)
+                            CellView(
+                                character: character,
+                                state: state,
+                                showsCode: model.state.settings.showsCodes
+                            ) {
+                                sheetCharacter = character
+                                showingSheet = true
+                            }
+                            .accessibilityFocused($focusedCell, equals: character)
+                        }
                     }
-                    .accessibilityFocused($focusedCell, equals: character)
                 }
             }
+            // Ahead of the spacer below, so the cells reach their full height wherever there is room.
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 6) {
